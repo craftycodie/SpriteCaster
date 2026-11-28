@@ -17,7 +17,6 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
 
     protected SpriteAtlas createTerrain() {
         return new SpriteAtlasBuilder()
-                .setSpriteSize(resourcePack.getTexture(ResourcePackTexture.Block.STONE).getWidth())
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.GRASS_TOP), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.STONE), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.DIRT), 1, 3)
@@ -180,7 +179,6 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
 
     private SpriteAtlas createItems() {
         return new SpriteAtlasBuilder()
-                .setSpriteSize(resourcePack.getTexture(ResourcePackTexture.Item.PICKAXE_DIAMOND).getWidth())
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Item.HELMET_CLOTH), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Item.HELMET_CHAIN), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Item.HELMET_IRON), 1, 3)
@@ -327,7 +325,6 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
 
     private SpriteAtlas createParticles() {
         return new SpriteAtlasBuilder()
-                .setSpriteSize(resourcePack.getTexture(ResourcePackTexture.Particle.GENERIC_0).getWidth())
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Particle.GENERIC_0), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Particle.GENERIC_1), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Particle.GENERIC_2), 1, 3)
@@ -353,8 +350,6 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
 
     private SpriteAtlas createPaintings() {
         return new SpriteAtlasBuilder()
-                .setCellConstraint(false)
-                .setSpriteSize(resourcePack.getTexture(ResourcePackTexture.Painting.BACK).getWidth())
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.KEBAB), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.AZTEC), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.ALBAN), 1, 3)
@@ -370,11 +365,11 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 2, 14)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 2, 15)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 2, 16)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.POOL), 3, 1)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.COURBET), 3, 3)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SEA), 3, 5)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SUNSET), 3, 7)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.CREEBET), 3, 9)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.POOL), 3, 1, 2, 1)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.COURBET), 3, 3, 2, 1)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SEA), 3, 5, 2, 1)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SUNSET), 3, 7, 2, 1)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.CREEBET), 3, 9, 2, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 3, 13)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 3, 14)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 3, 15)
@@ -383,19 +378,19 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 4, 14)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 4, 15)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BACK), 4, 16)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.WANDERER), 5, 1)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.GRAHAM), 5, 2)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SKELETON), 5, 13)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.FIGHTERS), 7, 1)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.DONKEY_KONG), 8, 13)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.MATCH), 9, 1)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BUST), 9, 3)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.STAGE), 9, 5)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.VOID), 9, 7)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SKULL_AND_ROSES), 9, 9)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.POINTER), 13, 1)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.PIGSCENE), 13, 5)
-                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BURNING_SKULL), 13, 9)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.WANDERER), 5, 1, 1, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.GRAHAM), 5, 2, 1, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SKELETON), 5, 13, 4, 3)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.FIGHTERS), 7, 1, 4, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.DONKEY_KONG), 8, 13, 4, 3)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.MATCH), 9, 1, 2, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BUST), 9, 3, 2, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.STAGE), 9, 5, 2, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.VOID), 9, 7, 2, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.SKULL_AND_ROSES), 9, 9, 2, 2)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.POINTER), 13, 1, 4, 4)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.PIGSCENE), 13, 5, 4, 4)
+                .registerSprite(resourcePack.getTexture(ResourcePackTexture.Painting.BURNING_SKULL), 13, 9, 4, 4)
                 .build();
     }
 
@@ -437,6 +432,8 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         BufferedImage items = itemAtlas.getImage();
         BufferedImage particles = particleAtlas.getImage();
         BufferedImage paintings = paintingsAtlas.getImage();
+        // MCPatcher draws animation frames into terrain tiles, so they must match the terrain tile size.
+        int tileSize = terrain.getWidth() / 16;
 
         addTexture(TexturePackTexture.TERRAIN, terrain);
         addTexture(TexturePackTexture.ITEMS, items);
@@ -447,13 +444,13 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addTexture(TexturePackTexture.GUI_WIDGETS, resourcePack.getTexture(ResourcePackTexture.Gui.WIDGETS));
         addTexture(TexturePackTexture.GUI_INVENTORY, resourcePack.getTexture(ResourcePackTexture.Gui.INVENTORY));
         addTexture(TexturePackTexture.GUI_BACKGROUND, resourcePack.getTexture(ResourcePackTexture.Block.DIRT));
-        addTexture(TexturePackTexture.FIRE_0, resourcePack.getTexture(ResourcePackTexture.Block.FIRE_0));
-        addTexture(TexturePackTexture.FIRE_1, resourcePack.getTexture(ResourcePackTexture.Block.FIRE_1));
-        addTexture(TexturePackTexture.WATER_STILL, resourcePack.getTexture(ResourcePackTexture.Block.WATER_STILL));
-        addTexture(TexturePackTexture.WATER_FLOWING, resourcePack.getTexture(ResourcePackTexture.Block.WATER_FLOWING));
-        addTexture(TexturePackTexture.LAVA_STILL, resourcePack.getTexture(ResourcePackTexture.Block.LAVA_STILL));
-        addTexture(TexturePackTexture.LAVA_FLOWING, resourcePack.getTexture(ResourcePackTexture.Block.LAVA_FLOWING));
-        addTexture(TexturePackTexture.PORTAL, resourcePack.getTexture(ResourcePackTexture.Block.PORTAL));
+        addTexture(TexturePackTexture.FIRE_0, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.FIRE_0), tileSize));
+        addTexture(TexturePackTexture.FIRE_1, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.FIRE_1), tileSize));
+        addTexture(TexturePackTexture.WATER_STILL, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.WATER_STILL), tileSize));
+        addTexture(TexturePackTexture.WATER_FLOWING, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.WATER_FLOWING), tileSize));
+        addTexture(TexturePackTexture.LAVA_STILL, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.LAVA_STILL), tileSize));
+        addTexture(TexturePackTexture.LAVA_FLOWING, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.LAVA_FLOWING), tileSize));
+        addTexture(TexturePackTexture.PORTAL, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.PORTAL), tileSize));
         addTexture(TexturePackTexture.GRASS_COLOR, resourcePack.getTexture(ResourcePackTexture.GRASS_COLOR));
         addTexture(TexturePackTexture.FOLIAGE_COLOR, resourcePack.getTexture(ResourcePackTexture.FOLIAGE_COLOR));
         addTexture(TexturePackTexture.FONT, resourcePack.getTexture(ResourcePackTexture.FONT));
@@ -532,6 +529,18 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addFile(TexturePackFile.FIRE_1, resourcePack.getFile("assets/minecraft/textures/block/fire_1.png.mcmeta"));
         addFile(TexturePackFile.GEAR_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_clockwise.png.mcmeta"));
         addFile(TexturePackFile.GEAR_COUNTER_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_counter_clockwise.png.mcmeta"));
+    }
+
+    // Scales an animation strip so each square frame is tileSize wide, keeping the frame count.
+    private static BufferedImage matchTileSize(BufferedImage strip, int tileSize) {
+        if (strip == null || strip.getWidth() == tileSize) return strip;
+        int frames = Math.max(1, strip.getHeight() / strip.getWidth());
+        BufferedImage result = new BufferedImage(tileSize, tileSize * frames, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = result.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(strip, 0, 0, tileSize, tileSize * frames, 0, 0, strip.getWidth(), strip.getWidth() * frames, null);
+        g.dispose();
+        return result;
     }
 
     protected BufferedImage tintGrassGreen(BufferedImage master) {

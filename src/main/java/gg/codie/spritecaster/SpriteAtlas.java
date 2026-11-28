@@ -1,16 +1,28 @@
 package gg.codie.spritecaster;
 
 import java.awt.*;
-import java.awt.geom.AffineTransform;
-import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 
 public class SpriteAtlas {
-    private final BufferedImage[][] sprites;
+    /** A sprite and how many atlas cells it covers. */
+    public static class Sprite {
+        final BufferedImage image;
+        final int colSpan;
+        final int rowSpan;
+
+        Sprite(BufferedImage image, int colSpan, int rowSpan) {
+            this.image = image;
+            this.colSpan = colSpan;
+            this.rowSpan = rowSpan;
+        }
+    }
+
+    private final Sprite[][] sprites;
     private final int rowCount;
     private final int colCount;
     private final int spriteSize;
-    public SpriteAtlas(BufferedImage[][] sprites, int rowCount, int colCount, int spriteSize) {
+
+    public SpriteAtlas(Sprite[][] sprites, int rowCount, int colCount, int spriteSize) {
         this.sprites = sprites;
         this.rowCount = rowCount;
         this.colCount = colCount;
@@ -23,23 +35,28 @@ public class SpriteAtlas {
 
         for(int row = 0; row < rowCount; row++) {
             for(int col = 0; col < colCount; col++) {
-                if (sprites[row][col] != null) {
-                    BufferedImage slot = sprites[row][col];
-                    if (slot.getWidth() < spriteSize) {
-                        AffineTransform at = new AffineTransform();
-                        at.scale(spriteSize / slot.getWidth(), spriteSize / slot.getWidth());
-                        AffineTransformOp scaleOp =
-                                new AffineTransformOp(at, AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
-                        graphics2D.drawImage(scaleOp.filter(slot, null), col * spriteSize, row * spriteSize, null);
-                        continue;
-                    }
-                    graphics2D.drawImage(sprites[row][col], col * spriteSize, row * spriteSize, null);
+                Sprite sprite = sprites[row][col];
+                if (sprite != null) {
+                    // Packs can mix resolutions, so scale every sprite to exactly the cells it covers.
+                    BufferedImage image = resize(sprite.image, spriteSize * sprite.colSpan, spriteSize * sprite.rowSpan);
+                    graphics2D.drawImage(image, col * spriteSize, row * spriteSize, null);
                 }
             }
         }
 
-//        atlas.getGraphics().drawImage()
-
+        graphics2D.dispose();
         return atlas;
+    }
+
+    // Cells match the most detailed sprite, so sprites only ever scale up.
+    // Nearest neighbour keeps pixel art sharp.
+    private static BufferedImage resize(BufferedImage source, int width, int height) {
+        if (source.getWidth() == width && source.getHeight() == height) return source;
+        BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = result.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(source, 0, 0, width, height, null);
+        g.dispose();
+        return result;
     }
 }

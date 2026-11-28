@@ -14,13 +14,10 @@ public class Indev20100205TexturePackBuilder extends Alpha11201TexturePackBuilde
 
     @Override
     protected SpriteAtlas createTerrain() {
-        int scale = resourcePack.getTexture(ResourcePackTexture.Block.STONE).getWidth() / 16;
-
         BufferedImage waterStill = resourcePack.getTexture(ResourcePackTexture.Block.WATER_STILL);
         BufferedImage lavaStill = resourcePack.getTexture(ResourcePackTexture.Block.LAVA_STILL);
 
         return new SpriteAtlasBuilder()
-                .setSpriteSize(16 * scale)
                 .registerSprite(tintGrassGreen(resourcePack.getTexture(ResourcePackTexture.Block.GRASS_TOP)), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.STONE), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.DIRT), 1, 3)

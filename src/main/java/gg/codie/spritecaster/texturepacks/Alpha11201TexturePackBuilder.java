@@ -17,10 +17,7 @@ public class Alpha11201TexturePackBuilder extends Beta1501TexturePackBuilder {
 
     @Override
     protected SpriteAtlas createTerrain() {
-        int scale = resourcePack.getTexture(ResourcePackTexture.Block.STONE).getWidth() / 16;
-
         return new SpriteAtlasBuilder()
-                .setSpriteSize(16 * scale)
                 .registerSprite(tintGrassGreen(resourcePack.getTexture(ResourcePackTexture.Block.GRASS_TOP)), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.STONE), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.DIRT), 1, 3)
