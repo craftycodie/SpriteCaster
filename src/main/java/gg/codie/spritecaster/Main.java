@@ -14,6 +14,12 @@ import java.util.zip.ZipFile;
 
 public class Main {
     public static void main(String[] args) throws IOException {
+        // Draw the UI at 1x and ignore the Windows display scale.
+        // Must run before any AWT or Swing class loads.
+        System.setProperty("sun.java2d.uiScale", "1");   // Java 9+ runtime scaling
+        System.setProperty("sun.java2d.dpiaware", "true"); // Java 8: stop Windows stretching the window
+        System.setProperty("flatlaf.uiScale", "1");      // FlatLaf's own scaling
+
         final Properties properties = new Properties();
         properties.load(ClassLoader.getSystemClassLoader().getResourceAsStream(".properties"));
         Logging.enableLogging();
