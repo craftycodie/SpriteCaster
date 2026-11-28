@@ -485,7 +485,7 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addTexture(TexturePackTexture.GUI_ICONS, flipArmourIcons(resourcePack.getTexture(ResourcePackTexture.Gui.ICONS)));
         addTexture(TexturePackTexture.UNKNOWN_PACK, resourcePack.getTexture(ResourcePackTexture.Gui.UNKNOWN_PACK));
         addTexture(TexturePackTexture.ITEM_ARROWS, resourcePack.getTexture(ResourcePackTexture.ITEM_ARROWS));
-        addTexture(TexturePackTexture.ITEM_BOAT, resourcePack.getTexture(ResourcePackTexture.ITEM_BOAT));
+        addTexture(TexturePackTexture.ITEM_BOAT, oldBoat(resourcePack.getTexture(ResourcePackTexture.ITEM_BOAT)));
         addTexture(TexturePackTexture.ITEM_CART, resourcePack.getTexture(ResourcePackTexture.ITEM_CART));
         addTexture(TexturePackTexture.ITEM_SIGN, resourcePack.getTexture(ResourcePackTexture.ITEM_SIGN));
         addTexture(TexturePackTexture.PUMPKIN_BLUR, resourcePack.getTexture(ResourcePackTexture.PUMPKIN_BLUR));
@@ -533,6 +533,46 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addFile(TexturePackFile.FIRE_1, resourcePack.getFile("assets/minecraft/textures/block/fire_1.png.mcmeta"));
         addFile(TexturePackFile.GEAR_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_clockwise.png.mcmeta"));
         addFile(TexturePackFile.GEAR_COUNTER_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_counter_clockwise.png.mcmeta"));
+    }
+
+    // Boats before 1.9 are a different model with a 64 x 32 texture: a 24 x 16 x 4 hull bottom, and one
+    // 20 x 6 x 2 side whose texture all four sides share. Rebuild it from the faces of the modern 128 x 64 boat.
+    private static BufferedImage oldBoat(BufferedImage boat) {
+        if (boat == null) return null;
+        // Positions are in pixels of the 128 x 64 vanilla boat texture.
+        return BufferedImageUtils.atBaseResolution(boat, 128, in -> {
+            int scale = in.getWidth() / 128;
+            BufferedImage result = new BufferedImage(64 * scale, 32 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = result.createGraphics();
+            // Bottom: modern 28 x 16 x 3 box at (0, 0) to old 24 x 16 x 4 box at (0, 8).
+            copyBoxFaces(g, in, scale, new int[] { 0, 0, 28, 16, 3 }, new int[] { 0, 8, 24, 16, 4 });
+            // Sides: modern 28 x 6 x 2 side at (0, 35) to old 20 x 6 x 2 side at (0, 0).
+            copyBoxFaces(g, in, scale, new int[] { 0, 35, 28, 6, 2 }, new int[] { 0, 0, 20, 6, 2 });
+            g.dispose();
+            return result;
+        });
+    }
+
+    // Copies each face of a box texture to the same face of another box texture. Boxes are { u, v, width, height, depth }.
+    // Faces are cropped where the target is smaller, and stretched with nearest neighbour where it is bigger.
+    private static void copyBoxFaces(Graphics2D g, BufferedImage from, int scale, int[] fromBox, int[] toBox) {
+        int[][] fromFaces = boxFaces(fromBox);
+        int[][] toFaces = boxFaces(toBox);
+        for (int i = 0; i < fromFaces.length; i++) {
+            int[] f = fromFaces[i];
+            int[] t = toFaces[i];
+            BufferedImage face = from.getSubimage(f[0] * scale, f[1] * scale, Math.min(f[2], t[2]) * scale, Math.min(f[3], t[3]) * scale);
+            g.drawImage(BufferedImageUtils.resize(face, t[2] * scale, t[3] * scale), t[0] * scale, t[1] * scale, null);
+        }
+    }
+
+    // Standard box texture layout: { x, y, width, height } of the top, bottom, left, front, right and back faces.
+    private static int[][] boxFaces(int[] box) {
+        int u = box[0], v = box[1], w = box[2], h = box[3], d = box[4];
+        return new int[][] {
+                { u + d, v, w, d }, { u + d + w, v, w, d },
+                { u, v + d, d, h }, { u + d, v + d, w, h }, { u + d + w, v + d, d, h }, { u + 2 * d + w, v + d, w, h }
+        };
     }
 
     // Old versions draw the armour bar on the right, filling it from right to left, while modern icons
