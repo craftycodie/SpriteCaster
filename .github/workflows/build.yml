@@ -23,8 +23,8 @@ jobs:
 
       - name: Set build version
         run: |
-          POM_VERSION=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
-          echo "BUILD_VERSION=${POM_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          mvn -B help:evaluate -Dexpression=project.version -Doutput="$RUNNER_TEMP/version.txt"
+          echo "BUILD_VERSION=$(cat "$RUNNER_TEMP/version.txt").${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - name: Build and test
         run: mvn -B clean verify
