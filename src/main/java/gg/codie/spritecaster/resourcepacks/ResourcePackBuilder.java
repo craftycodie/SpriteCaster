@@ -380,9 +380,9 @@ public class ResourcePackBuilder {
             int scale = sprite.getWidth() / 64;
             BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
             Graphics2D graphics2D = chestSide.createGraphics();
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
-            chestSide = flipHorizontal(chestSide);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
+            chestSide = BufferedImageUtils.flipHorizontal(chestSide);
             chestSide = upscaleChest(chestSide);
             textures.put(texture, chestSide);
         }
@@ -391,9 +391,9 @@ public class ResourcePackBuilder {
             int scale = sprite.getWidth() / 64;
             BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
             Graphics2D graphics2D = chestSide.createGraphics();
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
-            chestSide = flipHorizontal(chestSide);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
+            chestSide = BufferedImageUtils.flipHorizontal(chestSide);
             chestSide = upscaleChest(chestSide);
             textures.put(texture, chestSide);
         }
@@ -402,8 +402,8 @@ public class ResourcePackBuilder {
             int scale = sprite.getWidth() / 64;
             BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
             Graphics2D graphics2D = chestSide.createGraphics();
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
             graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
             graphics2D.drawImage(sprite.getSubimage(3 * scale, scale,  scale, 4 * scale),  15 * scale, 8 * scale, null);
             BufferedImage chestLeft = chestSide.getSubimage(0, scale, scale, 14 * scale);
@@ -415,8 +415,8 @@ public class ResourcePackBuilder {
             int scale = sprite.getWidth() / 64;
             BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
             Graphics2D graphics2D = chestSide.createGraphics();
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
-            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
+            graphics2D.drawImage(BufferedImageUtils.flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
             graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
             graphics2D.drawImage(sprite.getSubimage(scale, scale,  scale, 4 * scale),  0, 8 * scale, null);
             chestSide = upscaleChest(chestSide);
@@ -480,14 +480,6 @@ public class ResourcePackBuilder {
         }
     }
 
-    private BufferedImage flipVertical(BufferedImage in) {
-        AffineTransform tx = AffineTransform.getScaleInstance(1, -1);
-        tx.translate(0, -in.getHeight(null));
-        AffineTransformOp op = new AffineTransformOp(tx,
-                AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
-        return op.filter(in, null);
-    }
-
     private BufferedImage upscaleChest(BufferedImage in) {
         int scale = in.getWidth() / 16;
         BufferedImage chest = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
@@ -512,14 +504,6 @@ public class ResourcePackBuilder {
             ex.printStackTrace();
         }
         return this;
-    }
-
-    private BufferedImage flipHorizontal(BufferedImage in) {
-        AffineTransform tx = AffineTransform.getScaleInstance(-1, 1);
-        tx.translate(-in.getWidth(null), 0);
-        AffineTransformOp op = new AffineTransformOp(tx,
-                AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
-        return op.filter(in, null);
     }
 
     private ResourcePackBuilder withMCMeta() {

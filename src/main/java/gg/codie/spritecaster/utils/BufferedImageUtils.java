@@ -1,6 +1,8 @@
 package gg.codie.spritecaster.utils;
 
 import java.awt.*;
+import java.awt.geom.AffineTransform;
+import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 import java.util.function.UnaryOperator;
 
@@ -101,5 +103,21 @@ public class BufferedImageUtils {
         if (factor == 1) return edit.apply(source);
         BufferedImage result = edit.apply(scale(source, factor));
         return resize(result, result.getWidth() / factor, result.getHeight() / factor);
+    }
+
+    public static BufferedImage flipHorizontal(BufferedImage in) {
+        AffineTransform tx = AffineTransform.getScaleInstance(-1, 1);
+        tx.translate(-in.getWidth(null), 0);
+        AffineTransformOp op = new AffineTransformOp(tx,
+                AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
+        return op.filter(in, null);
+    }
+
+    public static BufferedImage flipVertical(BufferedImage in) {
+        AffineTransform tx = AffineTransform.getScaleInstance(1, -1);
+        tx.translate(0, -in.getHeight(null));
+        AffineTransformOp op = new AffineTransformOp(tx,
+                AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
+        return op.filter(in, null);
     }
 }

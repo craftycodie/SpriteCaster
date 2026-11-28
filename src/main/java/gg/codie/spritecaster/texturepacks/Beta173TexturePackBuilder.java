@@ -482,7 +482,7 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addTexture(TexturePackTexture.MAP_BG, resourcePack.getTexture(ResourcePackTexture.MAP_BACKGROUND));
         addTexture(TexturePackTexture.MAP_ICONS, resourcePack.getTexture(ResourcePackTexture.MAP_ICONS));
         addTexture(TexturePackTexture.GUI_DISPENSER, resourcePack.getTexture(ResourcePackTexture.Gui.TRAP));
-        addTexture(TexturePackTexture.GUI_ICONS, resourcePack.getTexture(ResourcePackTexture.Gui.ICONS));
+        addTexture(TexturePackTexture.GUI_ICONS, flipArmourIcons(resourcePack.getTexture(ResourcePackTexture.Gui.ICONS)));
         addTexture(TexturePackTexture.UNKNOWN_PACK, resourcePack.getTexture(ResourcePackTexture.Gui.UNKNOWN_PACK));
         addTexture(TexturePackTexture.ITEM_ARROWS, resourcePack.getTexture(ResourcePackTexture.ITEM_ARROWS));
         addTexture(TexturePackTexture.ITEM_BOAT, resourcePack.getTexture(ResourcePackTexture.ITEM_BOAT));
@@ -533,6 +533,26 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addFile(TexturePackFile.FIRE_1, resourcePack.getFile("assets/minecraft/textures/block/fire_1.png.mcmeta"));
         addFile(TexturePackFile.GEAR_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_clockwise.png.mcmeta"));
         addFile(TexturePackFile.GEAR_COUNTER_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_counter_clockwise.png.mcmeta"));
+    }
+
+    // Old versions draw the armour bar on the right, filling it from right to left, while modern icons
+    // are drawn for a bar that fills from left to right. Flip the half and full armour icons horizontally to match.
+    private static BufferedImage flipArmourIcons(BufferedImage icons) {
+        if (icons == null) return null;
+        // Positions are in pixels of the 256 x 256 vanilla icons.png.
+        return BufferedImageUtils.atBaseResolution(icons, 256, in -> {
+            int scale = in.getWidth() / 256;
+            BufferedImage result = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = result.createGraphics();
+            g.drawImage(in, 0, 0, null);
+            g.setComposite(AlphaComposite.Src);
+            for (int x : new int[] { 25, 34 }) { // half, full
+                BufferedImage icon = in.getSubimage(x * scale, 9 * scale, 9 * scale, 9 * scale);
+                g.drawImage(BufferedImageUtils.flipHorizontal(icon), x * scale, 9 * scale, null);
+            }
+            g.dispose();
+            return result;
+        });
     }
 
     // Old versions and MineOnline read the font as 8 x 8 pixel glyphs (or whole multiples of that),
