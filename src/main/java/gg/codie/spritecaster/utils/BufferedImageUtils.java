@@ -12,35 +12,22 @@ public class BufferedImageUtils {
     }
 
     public static BufferedImage tint(BufferedImage sourceImage, Color color, boolean forceGreyscale) {
-        BufferedImage bufferedImage = new BufferedImage(sourceImage.getWidth(), sourceImage.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        bufferedImage.createGraphics().drawImage(sourceImage, 0, 0, null);
+        return tint(sourceImage, color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f);
+    }
 
-//        if (forceGreyscale)
-            bufferedImage = greyscale(bufferedImage);
+    // Greyscales the image, then multiplies each channel by its factor.
+    public static BufferedImage tint(BufferedImage sourceImage, float redFactor, float greenFactor, float blueFactor) {
+        BufferedImage bufferedImage = greyscale(sourceImage);
 
         for(int x = 0; x < bufferedImage.getWidth(); x++){
             for(int y = 0; y < bufferedImage.getHeight(); y++){
                 Color pixel = new Color(bufferedImage.getRGB(x, y), true);
 
-                int red = pixel.getRed();
-                int green = pixel.getBlue();
-                int blue = pixel.getGreen();
+                int red = Math.min((int)(pixel.getRed() * redFactor), 255);
+                int green = Math.min((int)(pixel.getGreen() * greenFactor), 255);
+                int blue = Math.min((int)(pixel.getBlue() * blueFactor), 255);
 
-//                // Ignore pixels that aren't grey.
-//                if (red != green || red != blue)
-//                    continue;
-
-                red = (int)(red * ((float)color.getRed() / 255));
-                green = (int)(green * ((float)color.getGreen() / 255));
-                blue = (int)(blue * ((float)color.getBlue() / 255));
-
-                red = Math.min(red, 255);
-                green = Math.min(green, 255);
-                blue = Math.min(blue, 255);
-
-                pixel = new Color(red, green, blue, pixel.getAlpha());
-
-                bufferedImage.setRGB(x, y, pixel.getRGB());
+                bufferedImage.setRGB(x, y, new Color(red, green, blue, pixel.getAlpha()).getRGB());
             }
         }
 
@@ -57,8 +44,8 @@ public class BufferedImageUtils {
             {
                 Color pixel = new Color(img.getRGB(x, y), true);
                 int red = pixel.getRed();
-                int green = pixel.getBlue();
-                int blue = pixel.getGreen();
+                int green = pixel.getGreen();
+                int blue = pixel.getBlue();
 
                 // Normalize and gamma correct:
                 float rr = (float) Math.pow(red / 255.0, 2.2);

@@ -57,6 +57,47 @@ public class ResourcePackBuilder {
         return withTexture(texture.name(), relativePath);
     }
 
+    // Classic cloth (blocks 64 to 79 in indev and infdev): average colours of the original tiles,
+    // measured from terrain.png in Classic 0.0.21a.
+    private static final ResourcePackTexture.Block[] CLASSIC_CLOTH = {
+            ResourcePackTexture.Block.CLOTH_RED,
+            ResourcePackTexture.Block.CLOTH_ORANGE,
+            ResourcePackTexture.Block.CLOTH_YELLOW,
+            ResourcePackTexture.Block.CLOTH_CHARTREUSE,
+            ResourcePackTexture.Block.CLOTH_GREEN,
+            ResourcePackTexture.Block.CLOTH_SPRING_GREEN,
+            ResourcePackTexture.Block.CLOTH_CYAN,
+            ResourcePackTexture.Block.CLOTH_CAPRI,
+            ResourcePackTexture.Block.CLOTH_ULTRAMARINE,
+            ResourcePackTexture.Block.CLOTH_VIOLET,
+            ResourcePackTexture.Block.CLOTH_PURPLE,
+            ResourcePackTexture.Block.CLOTH_MAGENTA,
+            ResourcePackTexture.Block.CLOTH_ROSE,
+            ResourcePackTexture.Block.CLOTH_DARK_GREY,
+            ResourcePackTexture.Block.CLOTH_LIGHT_GREY,
+            ResourcePackTexture.Block.CLOTH_WHITE,
+    };
+    private static final Color[] CLASSIC_CLOTH_COLOURS = {
+            new Color(0xDE3232), // red
+            new Color(0xDE8832), // orange
+            new Color(0xDEDE32), // yellow
+            new Color(0x88DE32), // chartreuse
+            new Color(0x32DE32), // green
+            new Color(0x32DE88), // spring green
+            new Color(0x32DEDE), // cyan
+            new Color(0x68A3DE), // capri
+            new Color(0x7878DE), // ultramarine
+            new Color(0x8832DE), // violet
+            new Color(0xAE4ADE), // purple
+            new Color(0xDE32DE), // magenta
+            new Color(0xDE3288), // rose
+            new Color(0x757575), // dark grey
+            new Color(0xA3A3A3), // light grey
+            new Color(0xDEDEDE), // white
+    };
+    // Average brightness of vanilla white wool once greyscaled (the same in 1.17 and current versions).
+    private static final float VANILLA_WHITE_WOOL_GREY = 235.39f;
+
     // Entity textures (beds, chests, cow, pig, zombie) are cut up at positions measured in pixels of the
     // 64 pixel wide vanilla texture. Below that size those positions fall between pixels.
     private static final Set<String> ENTITY_TEXTURES = new HashSet<>(Arrays.asList(
@@ -128,13 +169,15 @@ public class ResourcePackBuilder {
         }
 
         if (texture.equals(ResourcePackTexture.Block.WOOL_WHITE.name())) {
-            textures.put(ResourcePackTexture.Block.WOOL_CHARTREUSE.name(), BufferedImageUtils.tint(sprite, Color.decode("#ADFF2F")));
-            textures.put(ResourcePackTexture.Block.WOOL_CAPRI.name(), BufferedImageUtils.tint(sprite, Color.decode("#00bfff")));
-            textures.put(ResourcePackTexture.Block.WOOL_CYAN.name(), BufferedImageUtils.tint(sprite, Color.decode("#00FFFF")));
-            textures.put(ResourcePackTexture.Block.WOOL_SPRING_GREEN.name(), BufferedImageUtils.tint(sprite, Color.decode("#00ff99")));
-            textures.put(ResourcePackTexture.Block.WOOL_ROSE.name(), BufferedImageUtils.tint(sprite, Color.decode("#ff007f")));
-            textures.put(ResourcePackTexture.Block.WOOL_ULTRAMARINE.name(), BufferedImageUtils.tint(sprite, Color.decode("#4166f5")));
-            textures.put(ResourcePackTexture.Block.WOOL_VIOLET.name(), BufferedImageUtils.tint(sprite, Color.decode("#8F00FF")));
+            // Each classic colour is the pack's white wool scaled by (classic colour / vanilla white wool brightness),
+            // so vanilla converts to the original colours and other packs keep their own wool and brightness.
+            for (int i = 0; i < CLASSIC_CLOTH.length; i++) {
+                Color colour = CLASSIC_CLOTH_COLOURS[i];
+                textures.put(CLASSIC_CLOTH[i].name(), BufferedImageUtils.tint(sprite,
+                        colour.getRed() / VANILLA_WHITE_WOOL_GREY,
+                        colour.getGreen() / VANILLA_WHITE_WOOL_GREY,
+                        colour.getBlue() / VANILLA_WHITE_WOOL_GREY));
+            }
         }
 
         if (texture.equals(ResourcePackTexture.Block.WATER_STILL.name())) {
