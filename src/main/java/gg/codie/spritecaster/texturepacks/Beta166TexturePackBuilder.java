@@ -4,6 +4,7 @@ import gg.codie.spritecaster.SpriteAtlas;
 import gg.codie.spritecaster.SpriteAtlasBuilder;
 import gg.codie.spritecaster.resourcepacks.ResourcePackStack;
 import gg.codie.spritecaster.resources.textures.ResourcePackTexture;
+import gg.codie.spritecaster.utils.BufferedImageUtils;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -15,7 +16,9 @@ public class Beta166TexturePackBuilder extends Beta173TexturePackBuilder {
 
     @Override
     protected SpriteAtlas createTerrain() {
+        // Old versions animate tiles by writing 16 x 16 pixels into this atlas, so tiles can't be smaller.
         return new SpriteAtlasBuilder()
+                .setMinimumSpriteSize(16)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.GRASS_TOP), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.STONE), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.DIRT), 1, 3)
@@ -171,12 +174,15 @@ public class Beta166TexturePackBuilder extends Beta173TexturePackBuilder {
                 .build();
     }
 
+    // amount is in pixels of a 16 x 16 texture, so smaller packs are edited at 16 x 16.
     protected BufferedImage moveBlockUp(BufferedImage block, int amount) {
-        int scale = block.getWidth() / 16;
-        BufferedImage newBlock = new BufferedImage(block.getWidth(), block.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2 = newBlock.createGraphics();
-        g2.drawImage(block, 0, -amount * scale, null);
-        return newBlock;
+        return BufferedImageUtils.atBaseResolution(block, 16, in -> {
+            int scale = in.getWidth() / 16;
+            BufferedImage newBlock = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = newBlock.createGraphics();
+            g2.drawImage(in, 0, -amount * scale, null);
+            return newBlock;
+        });
     }
 
     @Override

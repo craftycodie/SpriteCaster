@@ -16,6 +16,9 @@ import java.awt.*;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.zip.ZipFile;
 
@@ -57,29 +60,45 @@ public class ConvertingScreen {
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
 
                 progressText.setText("Saving... " + resourcePackFile.getName());
-                b166texturePack.save(); //9
+                List<String> failures = new ArrayList<>();
+                save(b166texturePack, failures); //9
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
-                b173TexturePack.save(); //10
+                save(b173TexturePack, failures); //10
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
-                b1501TexturePack.save(); //11
+                save(b1501TexturePack, failures); //11
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
-                a11201TexturePack.save(); //12
+                save(a11201TexturePack, failures); //12
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
-                a1010TexturePack.save(); //13
+                save(a1010TexturePack, failures); //13
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
-                infdev20100618TexturePack.save(); //14;
+                save(infdev20100618TexturePack, failures); //14;
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
-                indev20100205TexturePack.save(); //15
+                save(indev20100205TexturePack, failures); //15
                 progressBar1.setValue(progressBar1.getValue() + (33 / 7));
 
-                System.out.println("Done!");
                 progressBar1.setValue(100);
-                FrameManager.getInstance().setContentPane(new DoneScreen().contentPane);
+                if (failures.isEmpty()) {
+                    System.out.println("Done!");
+                    FrameManager.getInstance().setContentPane(new DoneScreen().contentPane);
+                } else {
+                    System.out.println("Failed to save " + failures.size() + " texture pack(s).");
+                    FrameManager.getInstance().setContentPane(new FailedScreen(resourcePackFile, failures).contentPane);
+                }
                 FrameManager.getInstance().pack();
             } catch (IOException ex) {
                 ex.printStackTrace();
             }
         }).start();
+    }
+
+    private static void save(TexturePack texturePack, List<String> failures) {
+        try {
+            texturePack.save();
+        } catch (IOException ex) {
+            ex.printStackTrace();
+            String reason = ex instanceof FileSystemException ? ((FileSystemException) ex).getReason() : ex.getMessage();
+            failures.add(texturePack.name + ".zip: " + reason);
+        }
     }
 
     {

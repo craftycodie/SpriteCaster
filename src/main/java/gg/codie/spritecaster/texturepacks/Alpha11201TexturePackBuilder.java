@@ -17,7 +17,9 @@ public class Alpha11201TexturePackBuilder extends Beta1501TexturePackBuilder {
 
     @Override
     protected SpriteAtlas createTerrain() {
+        // Old versions animate tiles by writing 16 x 16 pixels into this atlas, so tiles can't be smaller.
         return new SpriteAtlasBuilder()
+                .setMinimumSpriteSize(16)
                 .registerSprite(tintGrassGreen(resourcePack.getTexture(ResourcePackTexture.Block.GRASS_TOP)), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.STONE), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.DIRT), 1, 3)

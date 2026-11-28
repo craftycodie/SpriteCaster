@@ -16,7 +16,9 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
     SpriteAtlas paintingsAtlas;
 
     protected SpriteAtlas createTerrain() {
+        // Old versions animate tiles by writing 16 x 16 pixels into this atlas, so tiles can't be smaller.
         return new SpriteAtlasBuilder()
+                .setMinimumSpriteSize(16)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.GRASS_TOP), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.STONE), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.DIRT), 1, 3)
@@ -178,7 +180,9 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
     }
 
     private SpriteAtlas createItems() {
+        // Old versions animate tiles by writing 16 x 16 pixels into this atlas, so tiles can't be smaller.
         return new SpriteAtlasBuilder()
+                .setMinimumSpriteSize(16)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Item.HELMET_CLOTH), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Item.HELMET_CHAIN), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Item.HELMET_IRON), 1, 3)
@@ -451,9 +455,9 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addTexture(TexturePackTexture.LAVA_STILL, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.LAVA_STILL), tileSize));
         addTexture(TexturePackTexture.LAVA_FLOWING, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.LAVA_FLOWING), tileSize));
         addTexture(TexturePackTexture.PORTAL, matchTileSize(resourcePack.getTexture(ResourcePackTexture.Block.PORTAL), tileSize));
-        addTexture(TexturePackTexture.GRASS_COLOR, resourcePack.getTexture(ResourcePackTexture.GRASS_COLOR));
-        addTexture(TexturePackTexture.FOLIAGE_COLOR, resourcePack.getTexture(ResourcePackTexture.FOLIAGE_COLOR));
-        addTexture(TexturePackTexture.FONT, resourcePack.getTexture(ResourcePackTexture.FONT));
+        addTexture(TexturePackTexture.GRASS_COLOR, colorMap(resourcePack.getTexture(ResourcePackTexture.GRASS_COLOR)));
+        addTexture(TexturePackTexture.FOLIAGE_COLOR, colorMap(resourcePack.getTexture(ResourcePackTexture.FOLIAGE_COLOR)));
+        addTexture(TexturePackTexture.FONT, font(resourcePack.getTexture(ResourcePackTexture.FONT)));
         addTexture(TexturePackTexture.CHAINMAIL_ARMOUR_LOWER, resourcePack.getTexture(ResourcePackTexture.Armour.CHAIN_LOWER));
         addTexture(TexturePackTexture.CHAINMAIL_ARMOUR_UPPER, resourcePack.getTexture(ResourcePackTexture.Armour.CHAIN_UPPER));
         addTexture(TexturePackTexture.CLOTH_ARMOUR_LOWER, resourcePack.getTexture(ResourcePackTexture.Armour.LEATHER_LOWER));
@@ -529,6 +533,21 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addFile(TexturePackFile.FIRE_1, resourcePack.getFile("assets/minecraft/textures/block/fire_1.png.mcmeta"));
         addFile(TexturePackFile.GEAR_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_clockwise.png.mcmeta"));
         addFile(TexturePackFile.GEAR_COUNTER_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_counter_clockwise.png.mcmeta"));
+    }
+
+    // Old versions and MineOnline read the font as 8 x 8 pixel glyphs (or whole multiples of that),
+    // so it has to be a square multiple of 128 pixels.
+    private static BufferedImage font(BufferedImage font) {
+        if (font == null) return null;
+        int size = Math.max(128, (int) Math.ceil(Math.max(font.getWidth(), font.getHeight()) / 128.0) * 128);
+        if (font.getWidth() == size && font.getHeight() == size) return font;
+        return BufferedImageUtils.resize(font, size, size);
+    }
+
+    // Old versions look up biome colours in a fixed 256 x 256 table.
+    private static BufferedImage colorMap(BufferedImage colorMap) {
+        if (colorMap == null || (colorMap.getWidth() == 256 && colorMap.getHeight() == 256)) return colorMap;
+        return BufferedImageUtils.resize(colorMap, 256, 256);
     }
 
     // Scales an animation strip so each square frame is tileSize wide, keeping the frame count.

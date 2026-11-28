@@ -4,6 +4,7 @@ import gg.codie.spritecaster.SpriteAtlas;
 import gg.codie.spritecaster.SpriteAtlasBuilder;
 import gg.codie.spritecaster.resourcepacks.ResourcePackStack;
 import gg.codie.spritecaster.resources.textures.ResourcePackTexture;
+import gg.codie.spritecaster.utils.BufferedImageUtils;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -16,7 +17,9 @@ public class Alpha1010TexturePackBuilder extends Alpha11201TexturePackBuilder {
 
     @Override
     protected SpriteAtlas createTerrain() {
+        // Old versions animate tiles by writing 16 x 16 pixels into this atlas, so tiles can't be smaller.
         return new SpriteAtlasBuilder()
+                .setMinimumSpriteSize(16)
                 .registerSprite(tintGrassGreen(resourcePack.getTexture(ResourcePackTexture.Block.GRASS_TOP)), 1, 1)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.STONE), 1, 2)
                 .registerSprite(resourcePack.getTexture(ResourcePackTexture.Block.DIRT), 1, 3)
@@ -169,20 +172,23 @@ public class Alpha1010TexturePackBuilder extends Alpha11201TexturePackBuilder {
                 .build();
     }
 
-    private BufferedImage upscaleCactus(BufferedImage in) {
-        int scale = in.getWidth() / 16;
-        BufferedImage chest = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        Graphics2D graphics2D = chest.createGraphics();
-        graphics2D.drawImage(in.getSubimage(scale, scale, scale, 14 * scale), 0, scale, null);
-        graphics2D.drawImage(in.getSubimage(scale, scale, scale, scale), 0, 0, null);
-        graphics2D.drawImage(in.getSubimage(14 * scale, scale, scale, scale), 15 * scale, 0, null);
-        graphics2D.drawImage(in.getSubimage(14 * scale, 14 * scale, scale, scale), 15 * scale, 15 * scale, null);
-        graphics2D.drawImage(in.getSubimage(scale, 14 * scale, scale, scale), 0, 15 * scale, null);
-        graphics2D.drawImage(in.getSubimage(scale, scale, 14 * scale, scale), scale, 0, null);
-        graphics2D.drawImage(in.getSubimage(14 * scale, scale, scale, 14 * scale), 15 * scale, scale, null);
-        graphics2D.drawImage(in.getSubimage(scale, 14 * scale, 14 * scale, scale), scale, 15 * scale, null);
-        graphics2D.drawImage(in.getSubimage(0, 0, 16 * scale, 16 * scale), 0, 0, null);
-        return chest;
+    private BufferedImage upscaleCactus(BufferedImage block) {
+        // Moves single pixels of a 16 x 16 texture, so smaller packs are edited at 16 x 16.
+        return BufferedImageUtils.atBaseResolution(block, 16, in -> {
+            int scale = in.getWidth() / 16;
+            BufferedImage chest = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chest.createGraphics();
+            graphics2D.drawImage(in.getSubimage(scale, scale, scale, 14 * scale), 0, scale, null);
+            graphics2D.drawImage(in.getSubimage(scale, scale, scale, scale), 0, 0, null);
+            graphics2D.drawImage(in.getSubimage(14 * scale, scale, scale, scale), 15 * scale, 0, null);
+            graphics2D.drawImage(in.getSubimage(14 * scale, 14 * scale, scale, scale), 15 * scale, 15 * scale, null);
+            graphics2D.drawImage(in.getSubimage(scale, 14 * scale, scale, scale), 0, 15 * scale, null);
+            graphics2D.drawImage(in.getSubimage(scale, scale, 14 * scale, scale), scale, 0, null);
+            graphics2D.drawImage(in.getSubimage(14 * scale, scale, scale, 14 * scale), 15 * scale, scale, null);
+            graphics2D.drawImage(in.getSubimage(scale, 14 * scale, 14 * scale, scale), scale, 15 * scale, null);
+            graphics2D.drawImage(in.getSubimage(0, 0, 16 * scale, 16 * scale), 0, 0, null);
+            return chest;
+        });
     }
 
     @Override

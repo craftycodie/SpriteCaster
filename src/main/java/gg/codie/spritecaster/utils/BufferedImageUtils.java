@@ -2,6 +2,7 @@ package gg.codie.spritecaster.utils;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.util.function.UnaryOperator;
 
 public class BufferedImageUtils {
     public static BufferedImage tint(BufferedImage sourceImage, Color color) {
@@ -72,5 +73,33 @@ public class BufferedImageUtils {
             }
 
         return img;
+    }
+
+    // Smallest whole factor that brings width up to baseWidth, or 1 if it is already there.
+    public static int upscaleFactor(int width, int baseWidth) {
+        return width >= baseWidth ? 1 : (int) Math.ceil((double) baseWidth / width);
+    }
+
+    public static BufferedImage scale(BufferedImage source, int factor) {
+        return resize(source, source.getWidth() * factor, source.getHeight() * factor);
+    }
+
+    // Nearest neighbour, so pixel art stays sharp.
+    public static BufferedImage resize(BufferedImage source, int width, int height) {
+        BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = result.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(source, 0, 0, width, height, null);
+        g.dispose();
+        return result;
+    }
+
+    // Runs an edit written for textures of at least baseWidth pixels. Smaller textures are edited on a
+    // temporarily upscaled copy and the result is brought back to the original resolution.
+    public static BufferedImage atBaseResolution(BufferedImage source, int baseWidth, UnaryOperator<BufferedImage> edit) {
+        int factor = upscaleFactor(source.getWidth(), baseWidth);
+        if (factor == 1) return edit.apply(source);
+        BufferedImage result = edit.apply(scale(source, factor));
+        return resize(result, result.getWidth() / factor, result.getHeight() / factor);
     }
 }

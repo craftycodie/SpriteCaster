@@ -11,7 +11,11 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipFile;
 
 public class ResourcePackBuilder {
@@ -53,394 +57,427 @@ public class ResourcePackBuilder {
         return withTexture(texture.name(), relativePath);
     }
 
+    // Entity textures (beds, chests, cow, pig, zombie) are cut up at positions measured in pixels of the
+    // 64 pixel wide vanilla texture. Below that size those positions fall between pixels.
+    private static final Set<String> ENTITY_TEXTURES = new HashSet<>(Arrays.asList(
+            ResourcePackTexture.Block.BED_UPPER_TOP.name(), ResourcePackTexture.Block.BED_LOWER_TOP.name(),
+            ResourcePackTexture.Block.BED_FRONT.name(), ResourcePackTexture.Block.BED_BACK.name(),
+            ResourcePackTexture.Block.BED_UPPER_SIDE.name(), ResourcePackTexture.Block.BED_LOWER_SIDE.name(),
+            ResourcePackTexture.Block.CHEST_FRONT.name(), ResourcePackTexture.Block.CHEST_SIDE.name(),
+            ResourcePackTexture.Block.CHEST_TOP.name(),
+            ResourcePackTexture.Block.DOUBLE_CHEST_BACK_LEFT.name(), ResourcePackTexture.Block.DOUBLE_CHEST_BACK_RIGHT.name(),
+            ResourcePackTexture.Block.DOUBLE_CHEST_FRONT_LEFT.name(), ResourcePackTexture.Block.DOUBLE_CHEST_FRONT_RIGHT.name(),
+            ResourcePackTexture.Mob.COW.name(), ResourcePackTexture.Mob.PIG.name(), ResourcePackTexture.Mob.ZOMBIE.name()));
+
     public ResourcePackBuilder withTexture(String texture, String relativePath) {
         try {
             BufferedImage sprite = getSprite(relativePath);
-            textures.put(texture, sprite);
-
-            if (texture.equals(ResourcePackTexture.Gui.LOGO.name())) {
-                float scale = (float)sprite.getWidth() / 256;
-                BufferedImage logoOld = new BufferedImage((int)(274 * scale), (int)(274 * scale), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D g2 = logoOld.createGraphics();
-                g2.drawImage(sprite.getSubimage(0, 0, (int)(155 * scale), (int)(45 * scale)), 0, 0, null);
-                g2.drawImage(sprite.getSubimage(0, 45, (int)(119 * scale), (int)(45 * scale)), (int)(155 * scale), 0, null);
-                textures.put(ResourcePackTexture.Gui.LOGO_OLD.name(), logoOld);
+            int factor = ENTITY_TEXTURES.contains(texture) ? BufferedImageUtils.upscaleFactor(sprite.getWidth(), 64) : 1;
+            if (factor == 1) {
+                processTexture(texture, sprite);
+                return this;
             }
 
-            if (texture.equals(ResourcePackTexture.Block.LAVA_FLOWING.name())) {
-                textures.put(texture, sprite.getSubimage(0, 0, sprite.getWidth() / 2, sprite.getHeight()));
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BLOCK_OF_IRON.name())) {
-                textures.put(ResourcePackTexture.Block.BLOCK_OF_IRON_SIDE.name(), sprite);
-                textures.put(ResourcePackTexture.Block.BLOCK_OF_IRON_BOTTOM.name(), sprite);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BLOCK_OF_GOLD.name())) {
-                textures.put(ResourcePackTexture.Block.BLOCK_OF_GOLD_SIDE.name(), sprite);
-                textures.put(ResourcePackTexture.Block.BLOCK_OF_GOLD_BOTTOM.name(), sprite);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BLOCK_OF_DIAMOND.name())) {
-                textures.put(ResourcePackTexture.Block.BLOCK_OF_DIAMOND_SIDE.name(), sprite);
-                textures.put(ResourcePackTexture.Block.BLOCK_OF_DIAMOND_BOTTOM.name(), sprite);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.WOOL_WHITE.name())) {
-                textures.put(ResourcePackTexture.Block.WOOL_CHARTREUSE.name(), BufferedImageUtils.tint(sprite, Color.decode("#ADFF2F")));
-                textures.put(ResourcePackTexture.Block.WOOL_CAPRI.name(), BufferedImageUtils.tint(sprite, Color.decode("#00bfff")));
-                textures.put(ResourcePackTexture.Block.WOOL_CYAN.name(), BufferedImageUtils.tint(sprite, Color.decode("#00FFFF")));
-                textures.put(ResourcePackTexture.Block.WOOL_SPRING_GREEN.name(), BufferedImageUtils.tint(sprite, Color.decode("#00ff99")));
-                textures.put(ResourcePackTexture.Block.WOOL_ROSE.name(), BufferedImageUtils.tint(sprite, Color.decode("#ff007f")));
-                textures.put(ResourcePackTexture.Block.WOOL_ULTRAMARINE.name(), BufferedImageUtils.tint(sprite, Color.decode("#4166f5")));
-                textures.put(ResourcePackTexture.Block.WOOL_VIOLET.name(), BufferedImageUtils.tint(sprite, Color.decode("#8F00FF")));
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.WATER_STILL.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#3F76E4"), true));
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.WATER_FLOWING.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite.getSubimage(0, 0, sprite.getWidth() / 2, sprite.getHeight()), Color.decode("#3F76E4"), true));
-            }
-
-            if (texture.equals(ResourcePackTexture.Item.HELMET_CLOTH.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
-            }
-            if (texture.equals(ResourcePackTexture.Item.CHEST_CLOTH.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
-            }
-            if (texture.equals(ResourcePackTexture.Item.LEGS_CLOTH.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
-            }
-            if (texture.equals(ResourcePackTexture.Item.BOOTS_CLOTH.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
-            }
-            if (texture.equals(ResourcePackTexture.Armour.LEATHER_LOWER.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
-            }
-            if (texture.equals(ResourcePackTexture.Armour.LEATHER_UPPER.name())) {
-                textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
-            }
-
-            if (texture.equals(ResourcePackTexture.Armour.LEATHER_LOWER_OVERLAY.name())) {
-                BufferedImage base = textures.get(ResourcePackTexture.Armour.LEATHER_LOWER.name());
-                Graphics2D g2 = base.createGraphics();
-                g2.drawImage(sprite, 0, 0, null);
-                textures.put(ResourcePackTexture.Armour.LEATHER_LOWER.name(), base);
-            }
-
-            if (texture.equals(ResourcePackTexture.Mob.DOGGY_COLLAR.name())) {
-                BufferedImage base = textures.get(ResourcePackTexture.Mob.DOGGY.name());
-                Graphics2D g2 = base.createGraphics();
-                g2.drawImage(BufferedImageUtils.tint(sprite, Color.red), 0, 0, null);
-                textures.put(ResourcePackTexture.Mob.DOGGY.name(), base);
-            }
-
-            if (texture.equals(ResourcePackTexture.Armour.LEATHER_UPPER_OVERLAY.name())) {
-                BufferedImage base = textures.get(ResourcePackTexture.Armour.LEATHER_UPPER.name());
-                Graphics2D g2 = base.createGraphics();
-                g2.drawImage(sprite, 0, 0, null);
-                textures.put(ResourcePackTexture.Armour.LEATHER_UPPER.name(), base);
-            }
-
-            if (texture.equals(ResourcePackTexture.Item.HELMET_CLOTH_OVERLAY.name())) {
-                BufferedImage base = textures.get(ResourcePackTexture.Item.HELMET_CLOTH.name());
-                Graphics2D g2 = base.createGraphics();
-                g2.drawImage(sprite, 0, 0, null);
-                textures.put(ResourcePackTexture.Item.HELMET_CLOTH.name(), base);
-            }
-
-            if (texture.equals(ResourcePackTexture.Item.CHEST_CLOTH_OVERLAY.name())) {
-                BufferedImage base = textures.get(ResourcePackTexture.Item.CHEST_CLOTH.name());
-                Graphics2D g2 = base.createGraphics();
-                g2.drawImage(sprite, 0, 0, null);
-                textures.put(ResourcePackTexture.Item.CHEST_CLOTH.name(), base);
-            }
-
-            if (texture.equals(ResourcePackTexture.Item.LEGS_CLOTH_OVERLAY.name())) {
-                BufferedImage base = textures.get(ResourcePackTexture.Item.LEGS_CLOTH.name());
-                Graphics2D g2 = base.createGraphics();
-                g2.drawImage(sprite, 0, 0, null);
-                textures.put(ResourcePackTexture.Item.LEGS_CLOTH.name(), base);
-            }
-
-            if (texture.equals(ResourcePackTexture.Item.BOOTS_CLOTH_OVERLAY.name())) {
-                BufferedImage base = textures.get(ResourcePackTexture.Item.BOOTS_CLOTH.name());
-                Graphics2D g2 = base.createGraphics();
-                g2.drawImage(sprite, 0, 0, null);
-                textures.put(ResourcePackTexture.Item.BOOTS_CLOTH.name(), base);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.LEAVES_FANCY.name())) {
-                BufferedImage leaves = sprite;
-                BufferedImage black = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_BGR);
-                BufferedImage fastLeaves = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = fastLeaves.createGraphics();
-                graphics2D.drawImage(black, 0, 0, null);
-                graphics2D.drawImage(leaves, 0, 0, null);
-                textures.put(ResourcePackTexture.Block.LEAVES_FAST.name(), fastLeaves);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BED_UPPER_TOP.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage bedUpperTop = sprite.getSubimage(6 * scale, 6 * scale, 16 * scale, 16 * scale);
-                BufferedImage rotatedBedUpperTop = new BufferedImage(bedUpperTop.getWidth(), bedUpperTop.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = rotatedBedUpperTop.createGraphics();
-                graphics2D.rotate(Math.toRadians(90), rotatedBedUpperTop.getWidth() / 2, rotatedBedUpperTop.getHeight() / 2);
-                graphics2D.drawImage(bedUpperTop, 0, 0, null);
-                textures.put(texture, rotatedBedUpperTop);
-            }
-
-            if (texture.equals(ResourcePackTexture.Mob.COW.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage cowButt = sprite.getSubimage(40 * scale, 4 * scale, 12 * scale, 10 * scale);
-                BufferedImage rotatedCowButt = new BufferedImage(cowButt.getWidth(), cowButt.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = rotatedCowButt.createGraphics();
-                AffineTransform at = new AffineTransform();
-                at.concatenate(AffineTransform.getScaleInstance(1, -1));
-                at.concatenate(AffineTransform.getTranslateInstance(0, -cowButt.getHeight()));
-                graphics2D.transform(at);
-                graphics2D.drawImage(cowButt, 0, 0, null);
-                graphics2D.dispose();
-                graphics2D = sprite.createGraphics();
-                graphics2D.drawImage(rotatedCowButt, 40 * scale, 4 * scale, null);
-                textures.put(texture, sprite);
-            }
-
-            if (texture.equals(ResourcePackTexture.Mob.PIG.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage pigNose = sprite.getSubimage(17 * scale, 17 * scale, 4 * scale, 3 * scale);
-                Graphics2D graphics2D = sprite.createGraphics();
-                graphics2D.drawImage(pigNose, 10 * scale, 12 * scale, null);
-                textures.put(texture, sprite);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BED_LOWER_TOP.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage bedUpperTop = sprite.getSubimage(6 * scale, 28  * scale, 16 * scale, 16 * scale);
-                BufferedImage rotatedBedUpperTop = new BufferedImage(bedUpperTop.getWidth(), bedUpperTop.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = rotatedBedUpperTop.createGraphics();
-                graphics2D.rotate(Math.toRadians(90), rotatedBedUpperTop.getWidth() / 2, rotatedBedUpperTop.getHeight() / 2);
-                graphics2D.drawImage(bedUpperTop, 0, 0, null);
-                textures.put(texture, rotatedBedUpperTop);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BED_FRONT.name())) {
-                int scale = sprite.getWidth() / 64;
-//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
-                BufferedImage bedFront = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                BufferedImage bedFrontTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = bedFrontTop.createGraphics();
-                graphics2D.rotate(Math.toRadians(180), bedFrontTop.getWidth() / 2, bedFrontTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(22 * scale, 22 * scale, 16 * scale, 6 * scale), 0, 3 * scale, null);
-                BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                graphics2D = bedLeg.createGraphics();
-                graphics2D.rotate(Math.toRadians(270), bedFrontTop.getWidth() / 2, bedFrontTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
-                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
-                graphics2D = bedFront.createGraphics();
-                graphics2D.drawImage(bedFrontTop, 0, 0, null);
-                graphics2D.drawImage(bedLeg, 0, 0, null);
-                textures.put(texture, bedFront);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BED_BACK.name())) {
-                int scale = sprite.getWidth() / 64;
-//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
-                BufferedImage bedBack = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                BufferedImage bedBackTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = bedBackTop.createGraphics();
-                graphics2D.rotate(Math.toRadians(180), bedBackTop.getWidth() / 2, bedBackTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(6 * scale, 0 * scale, 16 * scale, 6 * scale), 0, 3 * scale, null);
-                BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                graphics2D = bedLeg.createGraphics();
-                graphics2D.rotate(Math.toRadians(270), bedBackTop.getWidth() / 2, bedBackTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
-                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
-                graphics2D = bedBack.createGraphics();
-                graphics2D.drawImage(bedBackTop, 0, 0, null);
-                graphics2D.drawImage(bedLeg, 0, 0, null);
-                textures.put(texture, bedBack);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BED_UPPER_SIDE.name())) {
-                int scale = sprite.getWidth() / 64;
-//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
-                BufferedImage bedUpperSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                BufferedImage bedUpperSideTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = bedUpperSideTop.createGraphics();
-                graphics2D.rotate(Math.toRadians(90), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(22 * scale, 6 * scale, 6 * scale, 16 * scale), 7 * scale, 0, null);
-                BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                graphics2D = bedLeg.createGraphics();
-                graphics2D.rotate(Math.toRadians(270), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
-//                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
-                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
-                graphics2D = bedUpperSide.createGraphics();
-                graphics2D.drawImage(bedUpperSideTop, 0, 0, null);
-                graphics2D.drawImage(bedLeg, 0, 0, null);
-                textures.put(texture, bedUpperSide);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.BED_LOWER_SIDE.name())) {
-                int scale = sprite.getWidth() / 64;
-//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
-                BufferedImage bedUpperSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                BufferedImage bedUpperSideTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = bedUpperSideTop.createGraphics();
-                graphics2D.rotate(Math.toRadians(90), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(22 * scale, 28 * scale, 6 * scale, 16 * scale), 7 * scale, 0, null);
-                BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                graphics2D = bedLeg.createGraphics();
-                graphics2D.rotate(Math.toRadians(270), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
-//                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
-                graphics2D = bedUpperSide.createGraphics();
-                graphics2D.drawImage(bedUpperSideTop, 0, 0, null);
-                graphics2D.drawImage(bedLeg, 0, 0, null);
-                textures.put(texture, bedUpperSide);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.CHEST_FRONT.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage chestFront = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = chestFront.createGraphics();
-                graphics2D.rotate(Math.toRadians(180), chestFront.getWidth() / 2, chestFront.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(42 * scale, 14 * scale,  14 * scale, 5 * scale), scale, 10 * scale, null);
-                graphics2D.drawImage(sprite.getSubimage(42 * scale, 33 * scale,  14 * scale, 10 * scale), scale, scale, null);
-                graphics2D.drawImage(sprite.getSubimage(0, scale,  2 * scale, 4 * scale), 7 * scale, 8 * scale, null);
-                chestFront = upscaleChest(chestFront);
-                textures.put(texture, chestFront);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.CHEST_SIDE.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = chestSide.createGraphics();
-                graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(28 * scale, 14 * scale,  14 * scale, 5 * scale), scale, 10 * scale, null);
-                graphics2D.drawImage(sprite.getSubimage(28 * scale, 33 * scale,  14 * scale, 10 * scale), scale, scale, null);
-                chestSide = upscaleChest(chestSide);
-                textures.put(texture, chestSide);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.CHEST_TOP.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage chestTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = chestTop.createGraphics();
-                graphics2D.rotate(Math.toRadians(180), chestTop.getWidth() / 2, chestTop.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(28 * scale, 0,  14 * scale, 14 * scale), scale, scale, null);
-                chestTop = upscaleChest(chestTop);
-                textures.put(texture, chestTop);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_BACK_RIGHT.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = chestSide.createGraphics();
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
-                chestSide = flipHorizontal(chestSide);
-                chestSide = upscaleChest(chestSide);
-                textures.put(texture, chestSide);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_BACK_LEFT.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = chestSide.createGraphics();
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
-                chestSide = flipHorizontal(chestSide);
-                chestSide = upscaleChest(chestSide);
-                textures.put(texture, chestSide);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_FRONT_RIGHT.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = chestSide.createGraphics();
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
-                graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(3 * scale, scale,  scale, 4 * scale),  15 * scale, 8 * scale, null);
-                BufferedImage chestLeft = chestSide.getSubimage(0, scale, scale, 14 * scale);
-                chestSide = upscaleChest(chestSide);
-                textures.put(texture, chestSide);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_FRONT_LEFT.name())) {
-                int scale = sprite.getWidth() / 64;
-                BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = chestSide.createGraphics();
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
-                graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
-                graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
-                graphics2D.drawImage(sprite.getSubimage(scale, scale,  scale, 4 * scale),  0, 8 * scale, null);
-                chestSide = upscaleChest(chestSide);
-                textures.put(texture, chestSide);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.LEAVES_FANCY_SPRUCE.name())) {
-                BufferedImage leaves = sprite;
-                BufferedImage black = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_BGR);
-                BufferedImage fastLeaves = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = fastLeaves.createGraphics();
-                graphics2D.drawImage(black, 0, 0, null);
-                graphics2D.drawImage(leaves, 0, 0, null);
-                textures.put(ResourcePackTexture.Block.LEAVES_FAST_SPRUCE.name(), fastLeaves);
-            }
-
-            if (texture.equals(ResourcePackTexture.Block.REDSTONE_LINE.name())) {
-                BufferedImage redstoneLine = new BufferedImage(sprite.getWidth(), sprite.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D graphics2D = redstoneLine.createGraphics();
-                graphics2D.rotate(Math.toRadians(90), redstoneLine.getWidth() / 2, redstoneLine.getHeight() / 2);
-                graphics2D.drawImage(sprite, 0, 0, null);
-                textures.put(texture, redstoneLine);
-                BufferedImage redstoneCross = new BufferedImage(redstoneLine.getWidth(), redstoneLine.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                graphics2D = redstoneCross.createGraphics();
-                graphics2D.drawImage(redstoneLine, 0, 0, null);
-                graphics2D.rotate(Math.toRadians(90), redstoneCross.getWidth() / 2, redstoneCross.getHeight() / 2);
-                graphics2D.drawImage(redstoneLine, 0, 0, null);
-                textures.put(ResourcePackTexture.Block.REDSTONE_CROSS.name(), redstoneCross);
-
-                textures.put(ResourcePackTexture.Block.REDSTONE_LINE_OFF.name(), BufferedImageUtils.tint(redstoneLine, Color.decode("#4B0000")));
-                textures.put(ResourcePackTexture.Block.REDSTONE_LINE_ON.name(), BufferedImageUtils.tint(redstoneLine, Color.decode("#FF3201")));
-                textures.put(ResourcePackTexture.Block.REDSTONE_CROSS_OFF.name(), BufferedImageUtils.tint(redstoneCross, Color.decode("#4B0000")));
-                textures.put(ResourcePackTexture.Block.REDSTONE_CROSS_ON.name(), BufferedImageUtils.tint(redstoneCross, Color.decode("#FF3201")));
-            }
-
-            if (texture.equals(ResourcePackTexture.ENVIRONMENT_MOON_PHASES.name())) {
-                textures.put(texture, sprite.getSubimage(0, 0, sprite.getWidth() / 4, sprite.getHeight() / 2));
-            }
-
-            if (texture.equals(ResourcePackTexture.Mob.ZOMBIE.name())) {
-                BufferedImage skin = sprite;
-                boolean tall = skin.getHeight() >= skin.getWidth();
-                BufferedImage movePart;
-                Graphics2D graphics = skin.createGraphics();
-                AlphaComposite alpha = AlphaComposite.getInstance(AlphaComposite.SRC_OVER);
-                graphics.setComposite(alpha);
-
-
-                if (tall) {
-                    // Flatten second layers.
-                    movePart = skin.getSubimage(0, 32, 56, 16);
-                    graphics.drawImage(movePart, 0, 16, null);
+            // Work on a temporarily upscaled copy, then bring everything it produced back to the pack's resolution.
+            HashMap<String, BufferedImage> before = new HashMap<>(textures);
+            try {
+                processTexture(texture, BufferedImageUtils.scale(sprite, factor));
+            } finally {
+                for (Map.Entry<String, BufferedImage> entry : textures.entrySet()) {
+                    if (before.get(entry.getKey()) != entry.getValue()) {
+                        BufferedImage image = entry.getValue();
+                        entry.setValue(BufferedImageUtils.resize(image, image.getWidth() / factor, image.getHeight() / factor));
+                    }
                 }
-
-                graphics.dispose();
-
-                // Crop
-                BufferedImage croppedSkin = skin.getSubimage(0, 0, 64, 32);
-                textures.put(texture, croppedSkin);
             }
         } catch (Exception ex) {
             ex.printStackTrace();
         }
-
         return this;
+    }
+
+    private void processTexture(String texture, BufferedImage sprite) {
+        textures.put(texture, sprite);
+
+        if (texture.equals(ResourcePackTexture.Gui.LOGO.name())) {
+            float scale = (float)sprite.getWidth() / 256;
+            BufferedImage logoOld = new BufferedImage((int)(274 * scale), (int)(274 * scale), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = logoOld.createGraphics();
+            g2.drawImage(sprite.getSubimage(0, 0, (int)(155 * scale), (int)(45 * scale)), 0, 0, null);
+            g2.drawImage(sprite.getSubimage(0, 45, (int)(119 * scale), (int)(45 * scale)), (int)(155 * scale), 0, null);
+            textures.put(ResourcePackTexture.Gui.LOGO_OLD.name(), logoOld);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.LAVA_FLOWING.name())) {
+            textures.put(texture, sprite.getSubimage(0, 0, sprite.getWidth() / 2, sprite.getHeight()));
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BLOCK_OF_IRON.name())) {
+            textures.put(ResourcePackTexture.Block.BLOCK_OF_IRON_SIDE.name(), sprite);
+            textures.put(ResourcePackTexture.Block.BLOCK_OF_IRON_BOTTOM.name(), sprite);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BLOCK_OF_GOLD.name())) {
+            textures.put(ResourcePackTexture.Block.BLOCK_OF_GOLD_SIDE.name(), sprite);
+            textures.put(ResourcePackTexture.Block.BLOCK_OF_GOLD_BOTTOM.name(), sprite);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BLOCK_OF_DIAMOND.name())) {
+            textures.put(ResourcePackTexture.Block.BLOCK_OF_DIAMOND_SIDE.name(), sprite);
+            textures.put(ResourcePackTexture.Block.BLOCK_OF_DIAMOND_BOTTOM.name(), sprite);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.WOOL_WHITE.name())) {
+            textures.put(ResourcePackTexture.Block.WOOL_CHARTREUSE.name(), BufferedImageUtils.tint(sprite, Color.decode("#ADFF2F")));
+            textures.put(ResourcePackTexture.Block.WOOL_CAPRI.name(), BufferedImageUtils.tint(sprite, Color.decode("#00bfff")));
+            textures.put(ResourcePackTexture.Block.WOOL_CYAN.name(), BufferedImageUtils.tint(sprite, Color.decode("#00FFFF")));
+            textures.put(ResourcePackTexture.Block.WOOL_SPRING_GREEN.name(), BufferedImageUtils.tint(sprite, Color.decode("#00ff99")));
+            textures.put(ResourcePackTexture.Block.WOOL_ROSE.name(), BufferedImageUtils.tint(sprite, Color.decode("#ff007f")));
+            textures.put(ResourcePackTexture.Block.WOOL_ULTRAMARINE.name(), BufferedImageUtils.tint(sprite, Color.decode("#4166f5")));
+            textures.put(ResourcePackTexture.Block.WOOL_VIOLET.name(), BufferedImageUtils.tint(sprite, Color.decode("#8F00FF")));
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.WATER_STILL.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#3F76E4"), true));
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.WATER_FLOWING.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite.getSubimage(0, 0, sprite.getWidth() / 2, sprite.getHeight()), Color.decode("#3F76E4"), true));
+        }
+
+        if (texture.equals(ResourcePackTexture.Item.HELMET_CLOTH.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
+        }
+        if (texture.equals(ResourcePackTexture.Item.CHEST_CLOTH.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
+        }
+        if (texture.equals(ResourcePackTexture.Item.LEGS_CLOTH.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
+        }
+        if (texture.equals(ResourcePackTexture.Item.BOOTS_CLOTH.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
+        }
+        if (texture.equals(ResourcePackTexture.Armour.LEATHER_LOWER.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
+        }
+        if (texture.equals(ResourcePackTexture.Armour.LEATHER_UPPER.name())) {
+            textures.put(texture, BufferedImageUtils.tint(sprite, Color.decode("#A06540")));
+        }
+
+        if (texture.equals(ResourcePackTexture.Armour.LEATHER_LOWER_OVERLAY.name())) {
+            BufferedImage base = textures.get(ResourcePackTexture.Armour.LEATHER_LOWER.name());
+            Graphics2D g2 = base.createGraphics();
+            g2.drawImage(sprite, 0, 0, null);
+            textures.put(ResourcePackTexture.Armour.LEATHER_LOWER.name(), base);
+        }
+
+        if (texture.equals(ResourcePackTexture.Mob.DOGGY_COLLAR.name())) {
+            BufferedImage base = textures.get(ResourcePackTexture.Mob.DOGGY.name());
+            Graphics2D g2 = base.createGraphics();
+            g2.drawImage(BufferedImageUtils.tint(sprite, Color.red), 0, 0, null);
+            textures.put(ResourcePackTexture.Mob.DOGGY.name(), base);
+        }
+
+        if (texture.equals(ResourcePackTexture.Armour.LEATHER_UPPER_OVERLAY.name())) {
+            BufferedImage base = textures.get(ResourcePackTexture.Armour.LEATHER_UPPER.name());
+            Graphics2D g2 = base.createGraphics();
+            g2.drawImage(sprite, 0, 0, null);
+            textures.put(ResourcePackTexture.Armour.LEATHER_UPPER.name(), base);
+        }
+
+        if (texture.equals(ResourcePackTexture.Item.HELMET_CLOTH_OVERLAY.name())) {
+            BufferedImage base = textures.get(ResourcePackTexture.Item.HELMET_CLOTH.name());
+            Graphics2D g2 = base.createGraphics();
+            g2.drawImage(sprite, 0, 0, null);
+            textures.put(ResourcePackTexture.Item.HELMET_CLOTH.name(), base);
+        }
+
+        if (texture.equals(ResourcePackTexture.Item.CHEST_CLOTH_OVERLAY.name())) {
+            BufferedImage base = textures.get(ResourcePackTexture.Item.CHEST_CLOTH.name());
+            Graphics2D g2 = base.createGraphics();
+            g2.drawImage(sprite, 0, 0, null);
+            textures.put(ResourcePackTexture.Item.CHEST_CLOTH.name(), base);
+        }
+
+        if (texture.equals(ResourcePackTexture.Item.LEGS_CLOTH_OVERLAY.name())) {
+            BufferedImage base = textures.get(ResourcePackTexture.Item.LEGS_CLOTH.name());
+            Graphics2D g2 = base.createGraphics();
+            g2.drawImage(sprite, 0, 0, null);
+            textures.put(ResourcePackTexture.Item.LEGS_CLOTH.name(), base);
+        }
+
+        if (texture.equals(ResourcePackTexture.Item.BOOTS_CLOTH_OVERLAY.name())) {
+            BufferedImage base = textures.get(ResourcePackTexture.Item.BOOTS_CLOTH.name());
+            Graphics2D g2 = base.createGraphics();
+            g2.drawImage(sprite, 0, 0, null);
+            textures.put(ResourcePackTexture.Item.BOOTS_CLOTH.name(), base);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.LEAVES_FANCY.name())) {
+            BufferedImage leaves = sprite;
+            BufferedImage black = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_BGR);
+            BufferedImage fastLeaves = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = fastLeaves.createGraphics();
+            graphics2D.drawImage(black, 0, 0, null);
+            graphics2D.drawImage(leaves, 0, 0, null);
+            textures.put(ResourcePackTexture.Block.LEAVES_FAST.name(), fastLeaves);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BED_UPPER_TOP.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage bedUpperTop = sprite.getSubimage(6 * scale, 6 * scale, 16 * scale, 16 * scale);
+            BufferedImage rotatedBedUpperTop = new BufferedImage(bedUpperTop.getWidth(), bedUpperTop.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = rotatedBedUpperTop.createGraphics();
+            graphics2D.rotate(Math.toRadians(90), rotatedBedUpperTop.getWidth() / 2, rotatedBedUpperTop.getHeight() / 2);
+            graphics2D.drawImage(bedUpperTop, 0, 0, null);
+            textures.put(texture, rotatedBedUpperTop);
+        }
+
+        if (texture.equals(ResourcePackTexture.Mob.COW.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage cowButt = sprite.getSubimage(40 * scale, 4 * scale, 12 * scale, 10 * scale);
+            BufferedImage rotatedCowButt = new BufferedImage(cowButt.getWidth(), cowButt.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = rotatedCowButt.createGraphics();
+            AffineTransform at = new AffineTransform();
+            at.concatenate(AffineTransform.getScaleInstance(1, -1));
+            at.concatenate(AffineTransform.getTranslateInstance(0, -cowButt.getHeight()));
+            graphics2D.transform(at);
+            graphics2D.drawImage(cowButt, 0, 0, null);
+            graphics2D.dispose();
+            graphics2D = sprite.createGraphics();
+            graphics2D.drawImage(rotatedCowButt, 40 * scale, 4 * scale, null);
+            textures.put(texture, sprite);
+        }
+
+        if (texture.equals(ResourcePackTexture.Mob.PIG.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage pigNose = sprite.getSubimage(17 * scale, 17 * scale, 4 * scale, 3 * scale);
+            Graphics2D graphics2D = sprite.createGraphics();
+            graphics2D.drawImage(pigNose, 10 * scale, 12 * scale, null);
+            textures.put(texture, sprite);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BED_LOWER_TOP.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage bedUpperTop = sprite.getSubimage(6 * scale, 28  * scale, 16 * scale, 16 * scale);
+            BufferedImage rotatedBedUpperTop = new BufferedImage(bedUpperTop.getWidth(), bedUpperTop.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = rotatedBedUpperTop.createGraphics();
+            graphics2D.rotate(Math.toRadians(90), rotatedBedUpperTop.getWidth() / 2, rotatedBedUpperTop.getHeight() / 2);
+            graphics2D.drawImage(bedUpperTop, 0, 0, null);
+            textures.put(texture, rotatedBedUpperTop);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BED_FRONT.name())) {
+            int scale = sprite.getWidth() / 64;
+//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
+            BufferedImage bedFront = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage bedFrontTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = bedFrontTop.createGraphics();
+            graphics2D.rotate(Math.toRadians(180), bedFrontTop.getWidth() / 2, bedFrontTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(22 * scale, 22 * scale, 16 * scale, 6 * scale), 0, 3 * scale, null);
+            BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            graphics2D = bedLeg.createGraphics();
+            graphics2D.rotate(Math.toRadians(270), bedFrontTop.getWidth() / 2, bedFrontTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
+            graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
+            graphics2D = bedFront.createGraphics();
+            graphics2D.drawImage(bedFrontTop, 0, 0, null);
+            graphics2D.drawImage(bedLeg, 0, 0, null);
+            textures.put(texture, bedFront);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BED_BACK.name())) {
+            int scale = sprite.getWidth() / 64;
+//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
+            BufferedImage bedBack = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage bedBackTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = bedBackTop.createGraphics();
+            graphics2D.rotate(Math.toRadians(180), bedBackTop.getWidth() / 2, bedBackTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(6 * scale, 0 * scale, 16 * scale, 6 * scale), 0, 3 * scale, null);
+            BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            graphics2D = bedLeg.createGraphics();
+            graphics2D.rotate(Math.toRadians(270), bedBackTop.getWidth() / 2, bedBackTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
+            graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
+            graphics2D = bedBack.createGraphics();
+            graphics2D.drawImage(bedBackTop, 0, 0, null);
+            graphics2D.drawImage(bedLeg, 0, 0, null);
+            textures.put(texture, bedBack);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BED_UPPER_SIDE.name())) {
+            int scale = sprite.getWidth() / 64;
+//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
+            BufferedImage bedUpperSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage bedUpperSideTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = bedUpperSideTop.createGraphics();
+            graphics2D.rotate(Math.toRadians(90), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(22 * scale, 6 * scale, 6 * scale, 16 * scale), 7 * scale, 0, null);
+            BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            graphics2D = bedLeg.createGraphics();
+            graphics2D.rotate(Math.toRadians(270), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
+//                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
+            graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
+            graphics2D = bedUpperSide.createGraphics();
+            graphics2D.drawImage(bedUpperSideTop, 0, 0, null);
+            graphics2D.drawImage(bedLeg, 0, 0, null);
+            textures.put(texture, bedUpperSide);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.BED_LOWER_SIDE.name())) {
+            int scale = sprite.getWidth() / 64;
+//                BufferedImage bedFrontTop = sprite.getSubimage(22 * scale, 22     * scale, 16 * scale, 5 * scale);
+            BufferedImage bedUpperSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage bedUpperSideTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = bedUpperSideTop.createGraphics();
+            graphics2D.rotate(Math.toRadians(90), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(22 * scale, 28 * scale, 6 * scale, 16 * scale), 7 * scale, 0, null);
+            BufferedImage bedLeg = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            graphics2D = bedLeg.createGraphics();
+            graphics2D.rotate(Math.toRadians(270), bedUpperSideTop.getWidth() / 2, bedUpperSideTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 0, null);
+//                graphics2D.drawImage(sprite.getSubimage(50 * scale, 3 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
+            graphics2D = bedUpperSide.createGraphics();
+            graphics2D.drawImage(bedUpperSideTop, 0, 0, null);
+            graphics2D.drawImage(bedLeg, 0, 0, null);
+            textures.put(texture, bedUpperSide);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.CHEST_FRONT.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage chestFront = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chestFront.createGraphics();
+            graphics2D.rotate(Math.toRadians(180), chestFront.getWidth() / 2, chestFront.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(42 * scale, 14 * scale,  14 * scale, 5 * scale), scale, 10 * scale, null);
+            graphics2D.drawImage(sprite.getSubimage(42 * scale, 33 * scale,  14 * scale, 10 * scale), scale, scale, null);
+            graphics2D.drawImage(sprite.getSubimage(0, scale,  2 * scale, 4 * scale), 7 * scale, 8 * scale, null);
+            chestFront = upscaleChest(chestFront);
+            textures.put(texture, chestFront);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.CHEST_SIDE.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chestSide.createGraphics();
+            graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(28 * scale, 14 * scale,  14 * scale, 5 * scale), scale, 10 * scale, null);
+            graphics2D.drawImage(sprite.getSubimage(28 * scale, 33 * scale,  14 * scale, 10 * scale), scale, scale, null);
+            chestSide = upscaleChest(chestSide);
+            textures.put(texture, chestSide);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.CHEST_TOP.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage chestTop = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chestTop.createGraphics();
+            graphics2D.rotate(Math.toRadians(180), chestTop.getWidth() / 2, chestTop.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(28 * scale, 0,  14 * scale, 14 * scale), scale, scale, null);
+            chestTop = upscaleChest(chestTop);
+            textures.put(texture, chestTop);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_BACK_RIGHT.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chestSide.createGraphics();
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
+            chestSide = flipHorizontal(chestSide);
+            chestSide = upscaleChest(chestSide);
+            textures.put(texture, chestSide);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_BACK_LEFT.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chestSide.createGraphics();
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(14 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
+            chestSide = flipHorizontal(chestSide);
+            chestSide = upscaleChest(chestSide);
+            textures.put(texture, chestSide);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_FRONT_RIGHT.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chestSide.createGraphics();
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), 0, scale, null);
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), 0, 5 * scale, null);
+            graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(3 * scale, scale,  scale, 4 * scale),  15 * scale, 8 * scale, null);
+            BufferedImage chestLeft = chestSide.getSubimage(0, scale, scale, 14 * scale);
+            chestSide = upscaleChest(chestSide);
+            textures.put(texture, chestSide);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.DOUBLE_CHEST_FRONT_LEFT.name())) {
+            int scale = sprite.getWidth() / 64;
+            BufferedImage chestSide = new BufferedImage(16 * scale, 16 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = chestSide.createGraphics();
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 14 * scale,  15 * scale, 5 * scale)), scale, scale, null);
+            graphics2D.drawImage(flipVertical(sprite.getSubimage(43 * scale, 33 * scale,  15 * scale, 10 * scale)), scale, 5 * scale, null);
+            graphics2D.rotate(Math.toRadians(180), chestSide.getWidth() / 2, chestSide.getHeight() / 2);
+            graphics2D.drawImage(sprite.getSubimage(scale, scale,  scale, 4 * scale),  0, 8 * scale, null);
+            chestSide = upscaleChest(chestSide);
+            textures.put(texture, chestSide);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.LEAVES_FANCY_SPRUCE.name())) {
+            BufferedImage leaves = sprite;
+            BufferedImage black = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_BGR);
+            BufferedImage fastLeaves = new BufferedImage(leaves.getWidth(), leaves.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = fastLeaves.createGraphics();
+            graphics2D.drawImage(black, 0, 0, null);
+            graphics2D.drawImage(leaves, 0, 0, null);
+            textures.put(ResourcePackTexture.Block.LEAVES_FAST_SPRUCE.name(), fastLeaves);
+        }
+
+        if (texture.equals(ResourcePackTexture.Block.REDSTONE_LINE.name())) {
+            BufferedImage redstoneLine = new BufferedImage(sprite.getWidth(), sprite.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics2D = redstoneLine.createGraphics();
+            graphics2D.rotate(Math.toRadians(90), redstoneLine.getWidth() / 2, redstoneLine.getHeight() / 2);
+            graphics2D.drawImage(sprite, 0, 0, null);
+            textures.put(texture, redstoneLine);
+            BufferedImage redstoneCross = new BufferedImage(redstoneLine.getWidth(), redstoneLine.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            graphics2D = redstoneCross.createGraphics();
+            graphics2D.drawImage(redstoneLine, 0, 0, null);
+            graphics2D.rotate(Math.toRadians(90), redstoneCross.getWidth() / 2, redstoneCross.getHeight() / 2);
+            graphics2D.drawImage(redstoneLine, 0, 0, null);
+            textures.put(ResourcePackTexture.Block.REDSTONE_CROSS.name(), redstoneCross);
+
+            textures.put(ResourcePackTexture.Block.REDSTONE_LINE_OFF.name(), BufferedImageUtils.tint(redstoneLine, Color.decode("#4B0000")));
+            textures.put(ResourcePackTexture.Block.REDSTONE_LINE_ON.name(), BufferedImageUtils.tint(redstoneLine, Color.decode("#FF3201")));
+            textures.put(ResourcePackTexture.Block.REDSTONE_CROSS_OFF.name(), BufferedImageUtils.tint(redstoneCross, Color.decode("#4B0000")));
+            textures.put(ResourcePackTexture.Block.REDSTONE_CROSS_ON.name(), BufferedImageUtils.tint(redstoneCross, Color.decode("#FF3201")));
+        }
+
+        if (texture.equals(ResourcePackTexture.ENVIRONMENT_MOON_PHASES.name())) {
+            textures.put(texture, sprite.getSubimage(0, 0, sprite.getWidth() / 4, sprite.getHeight() / 2));
+        }
+
+        if (texture.equals(ResourcePackTexture.Mob.ZOMBIE.name())) {
+            BufferedImage skin = sprite;
+            int scale = skin.getWidth() / 64;
+            boolean tall = skin.getHeight() >= skin.getWidth();
+            BufferedImage movePart;
+            Graphics2D graphics = skin.createGraphics();
+            AlphaComposite alpha = AlphaComposite.getInstance(AlphaComposite.SRC_OVER);
+            graphics.setComposite(alpha);
+
+
+            if (tall) {
+                // Flatten second layers.
+                movePart = skin.getSubimage(0, 32 * scale, 56 * scale, 16 * scale);
+                graphics.drawImage(movePart, 0, 16 * scale, null);
+            }
+
+            graphics.dispose();
+
+            // Crop
+            BufferedImage croppedSkin = skin.getSubimage(0, 0, 64 * scale, 32 * scale);
+            textures.put(texture, croppedSkin);
+        }
     }
 
     private BufferedImage flipVertical(BufferedImage in) {

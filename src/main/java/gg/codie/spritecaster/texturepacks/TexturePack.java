@@ -26,7 +26,7 @@ public class TexturePack {
         this.info = info;
     }
 
-    public void save() {
+    public void save() throws IOException {
         File tempFolder = new File(SpriteCasterFiles.SPRITECASTER_TEMP_FOLDER + name);
         tempFolder.mkdir();
 
@@ -58,6 +58,8 @@ public class TexturePack {
             }
         });
 
+        // Writing the zip can fail, for example when Minecraft has the old pack open.
+        // That is thrown, so the caller can tell the user instead of reporting success.
         try {
             Files.deleteIfExists(new File(SpriteCasterFiles.MINECRAFT_TEXTURE_PACKS_PATH + name + ".zip").toPath());
             Path p = Files.createFile(new File(SpriteCasterFiles.MINECRAFT_TEXTURE_PACKS_PATH + name + ".zip").toPath());
@@ -72,17 +74,14 @@ public class TexturePack {
                                 Files.copy(path, zs);
                                 zs.closeEntry();
                             } catch (IOException e) {
-                                System.err.println(e);
+                                throw new UncheckedIOException(e);
                             }
                         });
-                zs.flush();
-                zs.close();
-                FileUtils.deleteDirectory(tempFolder);
-            } catch (IOException e) {
-                e.printStackTrace();
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
+        } finally {
+            FileUtils.deleteDirectory(tempFolder);
         }
     }
 }
