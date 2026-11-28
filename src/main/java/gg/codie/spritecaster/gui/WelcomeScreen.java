@@ -8,8 +8,8 @@ import javax.swing.border.TitledBorder;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.text.StyleContext;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Properties;
@@ -22,9 +22,10 @@ public class WelcomeScreen extends JFrame {
     public WelcomeScreen() {
         JLabel logoLabel = new JLabel(new ImageIcon(getClass().getResource("/logo.png")));
         logoPanel.add(logoLabel);
-        selectResourcePackButton.addMouseListener(new MouseAdapter() {
+        FrameManager.setPrimaryButton(selectResourcePackButton);
+        selectResourcePackButton.addActionListener(new ActionListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 FrameManager.getInstance().setContentPane(new LoadResourcePackScreen().contentPane);
                 FrameManager.getInstance().pack();
             }
@@ -72,7 +73,7 @@ public class WelcomeScreen extends JFrame {
         label1.setAutoscrolls(false);
         label1.setDoubleBuffered(false);
         label1.setFocusCycleRoot(false);
-        Font label1Font = this.$$$getFont$$$(null, Font.PLAIN, 22, label1.getFont());
+        Font label1Font = this.$$$getFont$$$(null, Font.PLAIN, 14, label1.getFont());
         if (label1Font != null) label1.setFont(label1Font);
         label1.setHorizontalAlignment(2);
         label1.setHorizontalTextPosition(2);

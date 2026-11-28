@@ -119,7 +119,7 @@ public class ConvertingScreen {
         progressText.setAutoscrolls(false);
         progressText.setDoubleBuffered(false);
         progressText.setFocusCycleRoot(false);
-        Font progressTextFont = this.$$$getFont$$$(null, Font.ITALIC, 22, progressText.getFont());
+        Font progressTextFont = this.$$$getFont$$$(null, Font.ITALIC, 15, progressText.getFont());
         if (progressTextFont != null) progressText.setFont(progressTextFont);
         progressText.setHorizontalAlignment(0);
         progressText.setHorizontalTextPosition(0);

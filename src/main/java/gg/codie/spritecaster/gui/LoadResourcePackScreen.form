@@ -77,7 +77,7 @@
                   <component id="d0b37" class="javax.swing.JList" binding="list1" default-binding="true">
                     <constraints/>
                     <properties>
-                      <font size="24"/>
+                      <font size="16"/>
                       <model>
                         <item value="Faithless 16x"/>
                         <item value="Paper Cut Out"/>

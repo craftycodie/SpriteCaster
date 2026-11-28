@@ -12,8 +12,8 @@ import javax.swing.filechooser.FileFilter;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.text.StyleContext;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.io.File;
 import java.util.Locale;
 
@@ -28,6 +28,7 @@ public class LoadResourcePackScreen {
     public LoadResourcePackScreen() {
         JLabel logoLabel = new JLabel(new ImageIcon(getClass().getResource("/logo.png")));
         logoPanel.add(logoLabel);
+        FrameManager.setPrimaryButton(selectButton);
 
         File dir = new File(SpriteCasterFiles.MINECRAFT_RESOURCE_PACKS_PATH);
         File[] directoryListing = dir.listFiles();
@@ -41,15 +42,15 @@ public class LoadResourcePackScreen {
 
         list1.setCellRenderer(new ResourcePackListItemRenderer());
         list1.setModel(demoList);
-        selectButton.addMouseListener(new MouseAdapter() {
+        selectButton.addActionListener(new ActionListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 selectResourcePack(((ResourcePackListItem) list1.getSelectedValue()).getFile());
             }
         });
-        browseButton.addMouseListener(new MouseAdapter() {
+        browseButton.addActionListener(new ActionListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 JFileChooser j = new JFileChooser(SpriteCasterFiles.MINECRAFT_RESOURCE_PACKS_PATH);
                 j.setDialogTitle("SpriteCaster - Select Resource Pack");
                 j.setFileFilter(new FileFilter() {
@@ -141,7 +142,7 @@ public class LoadResourcePackScreen {
         final JScrollPane scrollPane1 = new JScrollPane();
         panel3.add(scrollPane1, BorderLayout.CENTER);
         list1 = new JList();
-        Font list1Font = this.$$$getFont$$$(null, -1, 24, list1.getFont());
+        Font list1Font = this.$$$getFont$$$(null, -1, 16, list1.getFont());
         if (list1Font != null) list1.setFont(list1Font);
         final DefaultListModel defaultListModel1 = new DefaultListModel();
         defaultListModel1.addElement("Faithless 16x");

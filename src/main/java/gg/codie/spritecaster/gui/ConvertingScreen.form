@@ -41,7 +41,7 @@
               <autoscrolls value="false"/>
               <doubleBuffered value="false"/>
               <focusCycleRoot value="false"/>
-              <font size="22" style="2"/>
+              <font size="15" style="2"/>
               <horizontalAlignment value="0"/>
               <horizontalTextPosition value="0"/>
               <text value="Converting..."/>

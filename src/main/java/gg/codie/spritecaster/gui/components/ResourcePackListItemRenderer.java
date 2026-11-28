@@ -18,6 +18,8 @@ public class ResourcePackListItemRenderer extends DefaultListCellRenderer {
     public ResourcePackListItemRenderer() {
         label = new JLabel();
         label.setOpaque(true);
+        label.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        label.setIconTextGap(10);
         fileSystemView = FileSystemView.getFileSystemView();
     }
 
@@ -35,7 +37,7 @@ public class ResourcePackListItemRenderer extends DefaultListCellRenderer {
 
         label.setText(fileSystemView.getSystemDisplayName(item.getFile()));
         label.setToolTipText(item.getFile().getPath());
-        Font list1Font = this.getFont(null, -1, 24, label.getFont());
+        Font list1Font = this.getFont(null, -1, 16, label.getFont());
         label.setIcon(item.getImageIcon());
 
         label.setFont(list1Font);

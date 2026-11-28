@@ -8,8 +8,8 @@ import javax.swing.border.TitledBorder;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.text.StyleContext;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.io.File;
 import java.util.Locale;
 
@@ -23,9 +23,10 @@ public class DoneScreen {
     public DoneScreen() {
         JLabel logoLabel = new JLabel(new ImageIcon(getClass().getResource("/logo.png")));
         logoPanel.add(logoLabel);
-        openTexturePackFolderButton.addMouseListener(new MouseAdapter() {
+        FrameManager.setPrimaryButton(convertAnotherButton);
+        openTexturePackFolderButton.addActionListener(new ActionListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 try {
                     Desktop.getDesktop().open(new File(SpriteCasterFiles.MINECRAFT_TEXTURE_PACKS_PATH));
                 } catch (Exception ex) {
@@ -33,16 +34,16 @@ public class DoneScreen {
                 }
             }
         });
-        convertAnotherButton.addMouseListener(new MouseAdapter() {
+        convertAnotherButton.addActionListener(new ActionListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 FrameManager.getInstance().setContentPane(new LoadResourcePackScreen().contentPane);
                 FrameManager.getInstance().pack();
             }
         });
-        exitButton.addMouseListener(new MouseAdapter() {
+        exitButton.addActionListener(new ActionListener() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void actionPerformed(ActionEvent e) {
                 System.exit(0);
             }
         });
@@ -102,7 +103,7 @@ public class DoneScreen {
         label1.setAutoscrolls(false);
         label1.setDoubleBuffered(false);
         label1.setFocusCycleRoot(false);
-        Font label1Font = this.$$$getFont$$$(null, Font.PLAIN, 22, label1.getFont());
+        Font label1Font = this.$$$getFont$$$(null, Font.PLAIN, 14, label1.getFont());
         if (label1Font != null) label1.setFont(label1Font);
         label1.setHorizontalAlignment(2);
         label1.setHorizontalTextPosition(2);
@@ -111,7 +112,7 @@ public class DoneScreen {
         label1.setVerticalTextPosition(0);
         panel3.add(label1, BorderLayout.NORTH);
         final JPanel panel4 = new JPanel();
-        panel4.setLayout(new BorderLayout(0, 0));
+        panel4.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
         panel4.setMaximumSize(new Dimension(450, 40));
         panel4.setMinimumSize(new Dimension(450, 40));
         panel4.setPreferredSize(new Dimension(450, 40));
@@ -123,7 +124,7 @@ public class DoneScreen {
         openTexturePackFolderButton.setOpaque(true);
         openTexturePackFolderButton.setPreferredSize(new Dimension(300, 40));
         openTexturePackFolderButton.setText("Open Texture Pack Folder");
-        panel4.add(openTexturePackFolderButton, BorderLayout.WEST);
+        panel4.add(openTexturePackFolderButton);
     }
 
     /**
