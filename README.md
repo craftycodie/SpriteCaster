@@ -4,7 +4,7 @@ Convert Minecraft Resource Packs to Texture Packs
 
 [Get the Latest Version!](https://github.com/craftycodie/SpriteCaster/releases/latest)
 
-[![Build status](https://ci.appveyor.com/api/projects/status/vv9mxuq9o7xgvjbi?branch=main&svg=true)](https://ci.appveyor.com/project/craftycodie/spritecaster) 
+[![Build](https://github.com/craftycodie/SpriteCaster/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/craftycodie/SpriteCaster/actions/workflows/build.yml) 
 
 ## What is SpriteCaster?
 SpriteCaster allows you to convert modern minecraft textures for release versions into texture packs compatible with older versions. It essentially allows you to backport resource packs. 
