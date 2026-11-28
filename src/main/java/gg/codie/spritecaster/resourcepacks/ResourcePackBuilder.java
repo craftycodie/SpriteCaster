@@ -141,6 +141,10 @@ public class ResourcePackBuilder {
         textures.put(texture, sprite);
 
         if (texture.equals(ResourcePackTexture.Gui.LOGO.name())) {
+            if (sprite.getWidth() == sprite.getHeight() * 4) {
+                sprite = toTwoPieceTitle(sprite);
+                textures.put(texture, sprite);
+            }
             float scale = (float)sprite.getWidth() / 256;
             BufferedImage logoOld = new BufferedImage((int)(274 * scale), (int)(274 * scale), BufferedImage.TYPE_INT_ARGB);
             Graphics2D g2 = logoOld.createGraphics();
@@ -521,6 +525,23 @@ public class ResourcePackBuilder {
             BufferedImage croppedSkin = skin.getSubimage(0, 0, 64 * scale, 32 * scale);
             textures.put(texture, croppedSkin);
         }
+    }
+
+    // Since 1.20 the title is one 256 x 64 strip. Before that it was a 256 x 256 texture holding "MINEC" at
+    // (0, 0) and "RAFT" at (0, 45), each up to 155 x 44, which the game draws side by side. Old versions expect that.
+    private static BufferedImage toTwoPieceTitle(BufferedImage title) {
+        // Positions are in pixels of the 256 x 64 vanilla title.
+        return BufferedImageUtils.atBaseResolution(title, 256, in -> {
+            int scale = in.getWidth() / 256;
+            int split = 145; // the gap between C and R
+            BufferedImage result = new BufferedImage(256 * scale, 256 * scale, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = result.createGraphics();
+            // Right-align "MINEC" in its 155 pixel piece, so it meets "RAFT" without a gap.
+            g.drawImage(in.getSubimage(0, 0, split * scale, 44 * scale), (155 - split) * scale, 0, null);
+            g.drawImage(in.getSubimage(split * scale, 0, (256 - split) * scale, 44 * scale), 0, 45 * scale, null);
+            g.dispose();
+            return result;
+        });
     }
 
     private BufferedImage upscaleChest(BufferedImage in) {
