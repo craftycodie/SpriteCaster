@@ -28,16 +28,30 @@ public class ConvertingScreen {
     private JProgressBar progressBar1;
     private JLabel progressText;
 
+    private static volatile boolean converting;
+
+    public static boolean isConverting() {
+        return converting;
+    }
+
     public ConvertingScreen(File resourcePackFile) {
         JLabel logoLabel = new JLabel(new ImageIcon(getClass().getResource("/logo.png")));
         logoPanel.add(logoLabel);
+        converting = true;
         new Thread(() -> {
             try {
-                if (!resourcePackFile.exists()) return;
                 System.out.println("Selected " + resourcePackFile.getName());
                 System.out.println("Converting resource pack...");
                 progressText.setText("Loading " + resourcePackFile.getName());
-                ZipFile resourcePackZip = new ZipFile(resourcePackFile); //1
+                ZipFile resourcePackZip;
+                try {
+                    resourcePackZip = new ZipFile(resourcePackFile); //1
+                } catch (IOException ex) {
+                    ex.printStackTrace();
+                    showScreen(new FailedScreen(resourcePackFile, "It couldn't be opened as a zip: " + reason(ex),
+                            "Check that it's a resource pack zip and that it isn't damaged, then try again.").contentPane);
+                    return;
+                }
 
                 ResourcePack resourcePack = new ResourcePackBuilder(resourcePackZip).build();
                 ResourcePackStack resourcePackStack = new ResourcePackStack();
@@ -79,16 +93,32 @@ public class ConvertingScreen {
                 progressBar1.setValue(100);
                 if (failures.isEmpty()) {
                     System.out.println("Done!");
-                    FrameManager.getInstance().setContentPane(new DoneScreen().contentPane);
+                    showScreen(new DoneScreen().contentPane);
                 } else {
                     System.out.println("Failed to save " + failures.size() + " texture pack(s).");
-                    FrameManager.getInstance().setContentPane(new FailedScreen(resourcePackFile, failures).contentPane);
+                    showScreen(new FailedScreen(resourcePackFile, failures).contentPane);
                 }
-                FrameManager.getInstance().pack();
-            } catch (IOException ex) {
+            } catch (Exception ex) {
                 ex.printStackTrace();
+                showScreen(new FailedScreen(resourcePackFile, "SpriteCaster ran into an error: " + ex,
+                        "This is a bug in SpriteCaster. Please report it at github.com/craftycodie/SpriteCaster/issues, "
+                                + "with the name of the resource pack.").contentPane);
+            } finally {
+                converting = false;
             }
         }).start();
+    }
+
+    private static void showScreen(JPanel screen) {
+        FrameManager.getInstance().setContentPane(screen);
+        FrameManager.getInstance().pack();
+    }
+
+    private static String reason(IOException ex) {
+        if (ex instanceof FileSystemException && ((FileSystemException) ex).getReason() != null) {
+            return ((FileSystemException) ex).getReason();
+        }
+        return ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
     }
 
     private static void save(TexturePack texturePack, List<String> failures) {
@@ -96,8 +126,7 @@ public class ConvertingScreen {
             texturePack.save();
         } catch (IOException ex) {
             ex.printStackTrace();
-            String reason = ex instanceof FileSystemException ? ((FileSystemException) ex).getReason() : ex.getMessage();
-            failures.add(texturePack.name + ".zip: " + reason);
+            failures.add(texturePack.name + ".zip: " + reason(ex));
         }
     }
 

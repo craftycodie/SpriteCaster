@@ -446,6 +446,9 @@ public enum ResourcePackTexture {
         CONTAINER,
         CRAFTING,
         FURNACE,
+        // The furnace's flame and arrow, separate sprites since 1.20.2.
+        FURNACE_LIT_PROGRESS,
+        FURNACE_BURN_PROGRESS,
         WIDGETS,
         ICONS,
         INVENTORY,

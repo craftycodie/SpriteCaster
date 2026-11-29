@@ -2,6 +2,7 @@ package gg.codie.spritecaster.gui;
 
 import com.formdev.flatlaf.FlatIntelliJLaf;
 import com.formdev.flatlaf.intellijthemes.FlatDarkPurpleIJTheme;
+import gg.codie.spritecaster.gui.components.ResourcePackDropPane;
 
 import javax.swing.*;
 import javax.swing.plaf.ColorUIResource;
@@ -9,6 +10,7 @@ import javax.swing.plaf.FontUIResource;
 import javax.swing.plaf.InsetsUIResource;
 import java.awt.*;
 import java.awt.event.HierarchyEvent;
+import java.io.File;
 import java.io.IOException;
 import java.util.Properties;
 
@@ -29,6 +31,10 @@ public class FrameManager {
             singleton.setResizable(false);
             ImageIcon iconImage = new ImageIcon(WelcomeScreen.class.getResource("/icon.png"));
             singleton.setIconImage(iconImage.getImage());
+            // A resource pack zip dropped on any screen is converted, unless one is converting already.
+            ResourcePackDropPane dropPane = new ResourcePackDropPane(() -> !ConvertingScreen.isConverting(), FrameManager::convert);
+            singleton.setGlassPane(dropPane);
+            dropPane.setVisible(true);
             singleton.pack();
             singleton.setLocationRelativeTo(null);
             singleton.setVisible(true);
@@ -67,6 +73,11 @@ public class FrameManager {
                 shownIn[0].setDefaultButton(null);
             }
         });
+    }
+
+    public static void convert(File resourcePackFile) {
+        singleton.setContentPane(new ConvertingScreen(resourcePackFile).contentPane);
+        singleton.pack();
     }
 
     public static JFrame getInstance() {

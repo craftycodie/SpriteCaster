@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Shown instead of the Done screen when some texture packs could not be saved.
+ * Shown instead of the Done screen when a resource pack could not be converted, or some texture packs could not be saved.
  */
 public class FailedScreen {
     public JPanel contentPane;
@@ -25,23 +25,35 @@ public class FailedScreen {
      * @param failures one entry per texture pack that was not saved: the zip name and the reason.
      */
     public FailedScreen(File resourcePackFile, List<String> failures) {
+        this(resourcePackFile, "These texture packs could not be saved:"
+                + "<ul>" + listItems(failures) + "</ul>"
+                + "If Minecraft or MineOnline is using these texture packs, close it, then try again.<br/><br/>"
+                + "The other texture packs were saved.");
+    }
+
+    /**
+     * For a resource pack that could not be converted at all.
+     *
+     * @param problem what went wrong.
+     * @param advice what to do about it.
+     */
+    public FailedScreen(File resourcePackFile, String problem, String advice) {
+        this(resourcePackFile, escape(resourcePackFile.getName()) + " could not be converted:"
+                + "<ul>" + listItems(java.util.Collections.singletonList(problem)) + "</ul>"
+                + escape(advice));
+    }
+
+    private FailedScreen(File resourcePackFile, String messageHtml) {
         JLabel logoLabel = new JLabel(new ImageIcon(getClass().getResource("/logo.png")));
         logoPanel.add(logoLabel);
         FrameManager.setPrimaryButton(tryAgainButton);
 
-        StringBuilder list = new StringBuilder();
-        for (String failure : failures) list.append("<li>").append(escape(failure)).append("</li>");
-        messageLabel.setText("<html><body style='width: 330px'><br/><h1>Failed</h1>"
-                + "These texture packs could not be saved:"
-                + "<ul>" + list + "</ul>"
-                + "If Minecraft or MineOnline is using these texture packs, close it, then try again.<br/><br/>"
-                + "The other texture packs were saved.</body></html>");
+        messageLabel.setText("<html><body style='width: 330px'><br/><h1>Failed</h1>" + messageHtml + "</body></html>");
 
         tryAgainButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                FrameManager.getInstance().setContentPane(new ConvertingScreen(resourcePackFile).contentPane);
-                FrameManager.getInstance().pack();
+                FrameManager.convert(resourcePackFile);
             }
         });
         backButton.addActionListener(new ActionListener() {
@@ -51,6 +63,12 @@ public class FailedScreen {
                 FrameManager.getInstance().pack();
             }
         });
+    }
+
+    private static String listItems(List<String> items) {
+        StringBuilder list = new StringBuilder();
+        for (String item : items) list.append("<li>").append(escape(item)).append("</li>");
+        return list.toString();
     }
 
     private static String escape(String text) {

@@ -473,15 +473,15 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addTexture(TexturePackTexture.RAIN, resourcePack.getTexture(ResourcePackTexture.ENVIRONMENT_RAIN));
         addTexture(TexturePackTexture.OLD_RAIN, resourcePack.getTexture(ResourcePackTexture.ENVIRONMENT_RAIN));
         addTexture(TexturePackTexture.SNOW, resourcePack.getTexture(ResourcePackTexture.ENVIRONMENT_SNOW));
-        addTexture(TexturePackTexture.GUI_CONTAINER, resourcePack.getTexture(ResourcePackTexture.Gui.CONTAINER));
-        addTexture(TexturePackTexture.GUI_CRAFTING, resourcePack.getTexture(ResourcePackTexture.Gui.CRAFTING));
-        addTexture(TexturePackTexture.GUI_FURNACE, resourcePack.getTexture(ResourcePackTexture.Gui.FURNACE));
+        addTexture(TexturePackTexture.GUI_CONTAINER, guiBackground(ResourcePackTexture.Gui.CONTAINER, 176, 222));
+        addTexture(TexturePackTexture.GUI_CRAFTING, guiBackground(ResourcePackTexture.Gui.CRAFTING, 176, 166));
+        addTexture(TexturePackTexture.GUI_FURNACE, oldFurnace());
         addTexture(TexturePackTexture.GUI_LOGO, resourcePack.getTexture(ResourcePackTexture.Gui.LOGO));
 //        addTexture(TexturePackTexture.GUI_PARTICLES, resourcePack.getTexture(ResourcePackTexture))
 //        addTexture(TexturePackTexture.GUI_SLOT, resourcePack)
         addTexture(TexturePackTexture.MAP_BG, resourcePack.getTexture(ResourcePackTexture.MAP_BACKGROUND));
         addTexture(TexturePackTexture.MAP_ICONS, resourcePack.getTexture(ResourcePackTexture.MAP_ICONS));
-        addTexture(TexturePackTexture.GUI_DISPENSER, resourcePack.getTexture(ResourcePackTexture.Gui.TRAP));
+        addTexture(TexturePackTexture.GUI_DISPENSER, guiBackground(ResourcePackTexture.Gui.TRAP, 176, 166));
         addTexture(TexturePackTexture.GUI_ICONS, flipArmourIcons(resourcePack.getTexture(ResourcePackTexture.Gui.ICONS)));
         addTexture(TexturePackTexture.UNKNOWN_PACK, resourcePack.getTexture(ResourcePackTexture.Gui.UNKNOWN_PACK));
         addTexture(TexturePackTexture.ITEM_ARROWS, resourcePack.getTexture(ResourcePackTexture.ITEM_ARROWS));
@@ -533,6 +533,83 @@ public class Beta173TexturePackBuilder extends AbstractTexturePackBuilder {
         addFile(TexturePackFile.FIRE_1, resourcePack.getFile("assets/minecraft/textures/block/fire_1.png.mcmeta"));
         addFile(TexturePackFile.GEAR_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_clockwise.png.mcmeta"));
         addFile(TexturePackFile.GEAR_COUNTER_CLOCKWISE_MCMETA, resourcePack.getFile("assets/minecraft/spritecaster/block/gear_counter_clockwise.png.mcmeta"));
+    }
+
+    // Old versions draw GUI backgrounds from a 256 x 256 texture, using only the top left usedWidth x usedHeight.
+    // Some packs (Faithless, for example) draw bigger GUIs with core shaders, which old versions can't do. Their
+    // textures would show cut off or stretched, so use the default texture instead.
+    private BufferedImage guiBackground(ResourcePackTexture.Gui texture, int usedWidth, int usedHeight) {
+        BufferedImage image = resourcePack.getTexture(texture);
+        if (image == null || fitsOldGui(image, usedWidth, usedHeight)) return image;
+        System.out.println("Using the default " + texture.name() + " texture: the pack's doesn't fit old versions' GUI.");
+        return resourcePack.getDefaultTexture(texture);
+    }
+
+    // Old versions draw the furnace's flame from furnace.png at (176, 0) and its arrow at (176, 14). Since 1.20.2
+    // they are separate sprites and that part of furnace.png is empty, so put them back.
+    private BufferedImage oldFurnace() {
+        BufferedImage furnace = resourcePack.getTexture(ResourcePackTexture.Gui.FURNACE);
+        if (furnace == null) return null;
+        boolean packFurnace = fitsOldGui(furnace, 200, 166);
+        if (!packFurnace) {
+            System.out.println("Using the default FURNACE texture: the pack's doesn't fit old versions' GUI.");
+            furnace = resourcePack.getDefaultTexture(ResourcePackTexture.Gui.FURNACE);
+            if (furnace == null) return null;
+        }
+
+        double scale = furnace.getWidth() / 256.0;
+        int x = (int) Math.round(176 * scale);
+        if (hasVisiblePixels(furnace, x, 0, (int) Math.round(24 * scale), (int) Math.round(31 * scale))) return furnace;
+
+        // With the default furnace, use the default sprites too, so they match it.
+        BufferedImage flame = furnaceSprite(ResourcePackTexture.Gui.FURNACE_LIT_PROGRESS, 14, 14, packFurnace);
+        BufferedImage arrow = furnaceSprite(ResourcePackTexture.Gui.FURNACE_BURN_PROGRESS, 24, 16, packFurnace);
+        Graphics2D g = furnace.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        if (flame != null) {
+            g.drawImage(flame, x, 0, (int) Math.round(14 * scale), (int) Math.round(14 * scale), null);
+        }
+        if (arrow != null) {
+            g.drawImage(arrow, x, (int) Math.round(14 * scale), (int) Math.round(24 * scale), (int) Math.round(16 * scale), null);
+        }
+        g.dispose();
+        return furnace;
+    }
+
+    // The pack's sprite, or the default one if the pack has none or its sprite isn't width x height in shape
+    // (an animation strip, for example).
+    private BufferedImage furnaceSprite(ResourcePackTexture.Gui texture, int width, int height, boolean fromPack) {
+        BufferedImage sprite = fromPack ? resourcePack.getTexture(texture) : null;
+        if (sprite == null || sprite.getWidth() * height != sprite.getHeight() * width) {
+            sprite = resourcePack.getDefaultTexture(texture);
+        }
+        return sprite;
+    }
+
+    private static boolean hasVisiblePixels(BufferedImage image, int x, int y, int width, int height) {
+        for (int py = y; py < Math.min(y + height, image.getHeight()); py++) {
+            for (int px = x; px < Math.min(x + width, image.getWidth()); px++) {
+                if ((image.getRGB(px, py) >>> 24) != 0) return true;
+            }
+        }
+        return false;
+    }
+
+    // Square, and the background ends at the edge of the area old versions draw: nothing visible in the column just
+    // right of it or the row just below it. Other sprites elsewhere on the texture, like the recipe book button
+    // older crafting tables have below the background, are fine.
+    private static boolean fitsOldGui(BufferedImage image, int usedWidth, int usedHeight) {
+        if (image.getWidth() != image.getHeight()) return false;
+        double scale = image.getWidth() / 256.0;
+        int right = (int) Math.round(usedWidth * scale);
+        int below = (int) Math.round(usedHeight * scale);
+        for (int y = 0; y < below && right < image.getWidth(); y++) {
+            if ((image.getRGB(right, y) >>> 24) != 0) return false;
+        }
+        for (int x = 0; x < right && below < image.getHeight(); x++) {
+            if ((image.getRGB(x, below) >>> 24) != 0) return false;
+        }
+        return true;
     }
 
     // Boats before 1.9 are a different model with a 64 x 32 texture: a 24 x 16 x 4 hull bottom, and one

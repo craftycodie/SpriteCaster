@@ -22,6 +22,8 @@ public class ResourcePackBuilder {
     HashMap<String, BufferedImage> textures = new HashMap<>();
     HashMap<String, byte[]> files = new HashMap<>();
     String info = null;
+    // Pack format of the pack, or null if it doesn't say.
+    private Integer packFormat;
     final String name;
     ZipFile resourcePackZip;
 
@@ -36,7 +38,7 @@ public class ResourcePackBuilder {
     }
 
     private BufferedImage getSprite(String texturePath) throws IOException {
-        BufferedImage in = ImageIO.read(this.resourcePackZip.getInputStream(this.resourcePackZip.getEntry(texturePath)));
+        BufferedImage in = BufferedImageUtils.readImage(this.resourcePackZip.getInputStream(this.resourcePackZip.getEntry(texturePath)));
         BufferedImage bufferedImage = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
         bufferedImage.createGraphics().drawImage(in, 0, 0, null);
         return bufferedImage;
@@ -141,7 +143,7 @@ public class ResourcePackBuilder {
         textures.put(texture, sprite);
 
         if (texture.equals(ResourcePackTexture.Gui.LOGO.name())) {
-            if (sprite.getWidth() == sprite.getHeight() * 4) {
+            if (packFormat != null && packFormat >= PackFormat.SINGLE_IMAGE_TITLE) {
                 sprite = toTwoPieceTitle(sprite);
                 textures.put(texture, sprite);
             }
@@ -530,6 +532,12 @@ public class ResourcePackBuilder {
     // Since 1.20 the title is one 256 x 64 strip. Before that it was a 256 x 256 texture holding "MINEC" at
     // (0, 0) and "RAFT" at (0, 45), each up to 155 x 44, which the game draws side by side. Old versions expect that.
     private static BufferedImage toTwoPieceTitle(BufferedImage title) {
+        // Modern versions stretch the title texture over 256 x 64 whatever its size, and some packs' aren't a
+        // multiple of that (Faithless's is 271 x 68). Stretch it the same way, to the nearest multiple.
+        int width = title.getWidth() >= 256 ? Math.round(title.getWidth() / 256f) * 256 : title.getWidth();
+        if (title.getWidth() != width || title.getHeight() != width / 4) {
+            title = BufferedImageUtils.resize(title, width, width / 4);
+        }
         // Positions are in pixels of the 256 x 64 vanilla title.
         return BufferedImageUtils.atBaseResolution(title, 256, in -> {
             int scale = in.getWidth() / 256;
@@ -599,6 +607,55 @@ public class ResourcePackBuilder {
         }
 
         return this;
+    }
+
+    // Minecraft 26.3 draws beds as blocks, from textures like block/red_bed_head_up.png, and has no entity/bed/red.png.
+    // Those textures already have the old terrain layout. Used for the bed tiles the entity texture didn't give.
+    private ResourcePackBuilder withBlockBeds() {
+        withBlockBed(ResourcePackTexture.Block.BED_UPPER_TOP, "red_bed_head_up", true);
+        withBlockBed(ResourcePackTexture.Block.BED_LOWER_TOP, "red_bed_foot_up", true);
+        withBlockBed(ResourcePackTexture.Block.BED_FRONT, "red_bed_foot_south", false);
+        withBlockBed(ResourcePackTexture.Block.BED_BACK, "bed_head_north", false);
+        withBlockBed(ResourcePackTexture.Block.BED_UPPER_SIDE, "red_bed_head_east", false);
+        withBlockBed(ResourcePackTexture.Block.BED_LOWER_SIDE, "red_bed_foot_east", false);
+        return this;
+    }
+
+    private void withBlockBed(ResourcePackTexture.Block texture, String blockTexture, boolean top) {
+        String path = "assets/minecraft/textures/block/" + blockTexture + ".png";
+        if (textures.containsKey(texture.name()) || resourcePackZip.getEntry(path) == null) return;
+        try {
+            BufferedImage sprite = getSprite(path);
+            textures.put(texture.name(), top ? rotateClockwise(sprite) : oldBedSide(sprite));
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    // Old bed tiles have the top of the bed head and foot on their side.
+    private static BufferedImage rotateClockwise(BufferedImage in) {
+        BufferedImage result = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = result.createGraphics();
+        g.rotate(Math.toRadians(90), result.getWidth() / 2.0, result.getHeight() / 2.0);
+        g.drawImage(in, 0, 0, null);
+        g.dispose();
+        return result;
+    }
+
+    // The bed model uses rows 7 to 13 of a side texture for the mattress, and the faces of both legs from rows 13 to 16.
+    // Old bed tiles are the side as you see it: the mattress, and a 3 pixel leg in each bottom corner.
+    private static BufferedImage oldBedSide(BufferedImage side) {
+        // Positions are in pixels of a 16 x 16 texture.
+        return BufferedImageUtils.atBaseResolution(side, 16, in -> {
+            int scale = in.getWidth() / 16;
+            BufferedImage result = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = result.createGraphics();
+            g.drawImage(in.getSubimage(0, 7 * scale, 16 * scale, 6 * scale), 0, 7 * scale, null);
+            g.drawImage(in.getSubimage(0, 13 * scale, 3 * scale, 3 * scale), 0, 13 * scale, null);
+            g.drawImage(in.getSubimage(13 * scale, 13 * scale, 3 * scale, 3 * scale), 13 * scale, 13 * scale, null);
+            g.dispose();
+            return result;
+        });
     }
 
     private ResourcePackBuilder withBlocks() {
@@ -923,10 +980,22 @@ public class ResourcePackBuilder {
         return null;
     }
 
+    // The resource pack format the pack was made for: from pack.mcmeta, or for a Minecraft jar from version.json.
+    // Null if neither says.
+    private Integer readPackFormat() {
+        String packMcmeta = readTextFile("pack.mcmeta");
+        if (packMcmeta != null) return PackFormat.fromPackMcmeta(packMcmeta);
+        String versionJson = readTextFile("version.json");
+        if (versionJson != null) return PackFormat.fromVersionJson(versionJson);
+        return null;
+    }
+
     public ResourcePack build() {
+        packFormat = readPackFormat();
         this
                 .withInfo(readTextFile("pack.mcmeta") != null ? new JSONObject(readTextFile("pack.mcmeta")).getJSONObject("pack").getString("description") : "")
                 .withBlocks()
+                .withBlockBeds()
                 .withItems()
                 .withMCMeta()
                 .withTexture(ResourcePackTexture.Gui.WIDGETS, "assets/minecraft/textures/gui/widgets.png")
@@ -981,6 +1050,8 @@ public class ResourcePackBuilder {
                 .withTexture(ResourcePackTexture.Gui.CONTAINER, "assets/minecraft/textures/gui/container/generic_54.png")
                 .withTexture(ResourcePackTexture.Gui.CRAFTING, "assets/minecraft/textures/gui/container/crafting_table.png")
                 .withTexture(ResourcePackTexture.Gui.FURNACE, "assets/minecraft/textures/gui/container/furnace.png")
+                .withTexture(ResourcePackTexture.Gui.FURNACE_LIT_PROGRESS, "assets/minecraft/textures/gui/sprites/container/furnace/lit_progress.png")
+                .withTexture(ResourcePackTexture.Gui.FURNACE_BURN_PROGRESS, "assets/minecraft/textures/gui/sprites/container/furnace/burn_progress.png")
                 .withTexture(ResourcePackTexture.Gui.ICONS, "assets/minecraft/textures/gui/icons.png")
                 .withTexture(ResourcePackTexture.Gui.LOGO, "assets/minecraft/textures/gui/title/minecraft.png")
                 .withTexture(ResourcePackTexture.Gui.SLOT, "")

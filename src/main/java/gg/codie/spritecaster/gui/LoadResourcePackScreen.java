@@ -83,8 +83,7 @@ public class LoadResourcePackScreen {
 
     private void selectResourcePack(File resourcePackFile) {
         if (resourcePackFile == null || !resourcePackFile.exists()) return;
-        FrameManager.getInstance().setContentPane(new ConvertingScreen(resourcePackFile).contentPane);
-        FrameManager.getInstance().pack();
+        FrameManager.convert(resourcePackFile);
     }
 
     {

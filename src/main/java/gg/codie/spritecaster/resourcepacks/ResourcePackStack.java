@@ -13,9 +13,13 @@ import java.util.stream.Collectors;
 import java.util.zip.ZipFile;
 
 public class ResourcePackStack extends LinkedList<ResourcePack> implements IResourcePack {
+    // How many packs at the bottom of the stack are SpriteCaster's own and Minecraft's, not packs being converted.
+    private final int defaultLayers;
+
     public ResourcePackStack() {
         super();
         addDefaultResources();
+        defaultLayers = size();
     }
 
     private void addDefaultResources() {
@@ -33,7 +37,17 @@ public class ResourcePackStack extends LinkedList<ResourcePack> implements IReso
 
     @Override
     public BufferedImage getTexture(String texture) {
-        for (int i = size(); i > 0; i--) {
+        return getTexture(texture, size());
+    }
+
+    // The texture from SpriteCaster's own textures and the latest Minecraft release, ignoring the packs being converted.
+    public BufferedImage getDefaultTexture(Enum texture) {
+        return getTexture(texture.name(), defaultLayers);
+    }
+
+    // Searches the bottom `layers` packs of the stack, the highest of them first.
+    private BufferedImage getTexture(String texture, int layers) {
+        for (int i = layers; i > 0; i--) {
             ResourcePack resourcePack = get(i - 1);
             BufferedImage bufferedImage = resourcePack.getTexture(texture);
             if (bufferedImage != null) {

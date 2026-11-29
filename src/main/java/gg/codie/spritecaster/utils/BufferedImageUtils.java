@@ -4,9 +4,70 @@ import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
+import java.awt.image.Raster;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
 import java.util.function.UnaryOperator;
 
+import javax.imageio.ImageIO;
+
+import org.apache.commons.io.IOUtils;
+
 public class BufferedImageUtils {
+    private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+
+    // ImageIO.read, plus the transparent colour (tRNS) of greyscale and RGB PNGs. Java 8's PNG reader ignores it
+    // (fixed in Java 11), so their transparent pixels would come out opaque, like a font with a black background.
+    public static BufferedImage readImage(InputStream inputStream) throws IOException {
+        byte[] bytes = IOUtils.toByteArray(inputStream);
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+        if (image == null || image.getColorModel().hasAlpha()) return image;
+        int[] transparent = pngTransparentColour(bytes);
+        Raster raster = image.getRaster();
+        if (transparent == null || transparent.length != raster.getNumBands()) return image;
+
+        BufferedImage result = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        int[] sample = new int[raster.getNumBands()];
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                // Compare the raw samples, as the PNG stores them, not the converted colour.
+                raster.getPixel(x, y, sample);
+                result.setRGB(x, y, Arrays.equals(sample, transparent) ? 0 : image.getRGB(x, y));
+            }
+        }
+        return result;
+    }
+
+    // The transparent colour of a greyscale (one sample) or RGB (three samples) PNG, or null if it has none.
+    private static int[] pngTransparentColour(byte[] png) {
+        if (png.length < 8 || !Arrays.equals(Arrays.copyOf(png, 8), PNG_SIGNATURE)) return null;
+        int colourType = -1;
+        int offset = 8;
+        while (offset + 8 <= png.length) {
+            int length = ((png[offset] & 0xFF) << 24) | ((png[offset + 1] & 0xFF) << 16) | ((png[offset + 2] & 0xFF) << 8) | (png[offset + 3] & 0xFF);
+            String type = new String(png, offset + 4, 4, java.nio.charset.StandardCharsets.US_ASCII);
+            int data = offset + 8;
+            if (length < 0 || data + length > png.length) return null;
+            if (type.equals("IHDR") && length >= 10) {
+                colourType = png[data + 9];
+            } else if (type.equals("tRNS")) {
+                int samples = colourType == 0 ? 1 : colourType == 2 ? 3 : 0;
+                if (samples == 0 || length < samples * 2) return null;
+                int[] colour = new int[samples];
+                for (int i = 0; i < samples; i++) {
+                    colour[i] = ((png[data + i * 2] & 0xFF) << 8) | (png[data + i * 2 + 1] & 0xFF);
+                }
+                return colour;
+            } else if (type.equals("IDAT") || type.equals("IEND")) {
+                return null; // tRNS always comes before the image data.
+            }
+            offset = data + length + 4; // skip the data and its CRC
+        }
+        return null;
+    }
+
     public static BufferedImage tint(BufferedImage sourceImage, Color color) {
         return tint(sourceImage, color, false);
     }
